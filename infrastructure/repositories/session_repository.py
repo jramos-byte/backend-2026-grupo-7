@@ -1,45 +1,67 @@
+from datetime import datetime, timezone
+from typing import Optional
 from sqlalchemy.orm import Session
 from infrastructure.models.models import RecuperacionContrasena, SessionUsuario
 
 
-class SessionRepo:
+class SessionRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def crear_sesion(self, sesion: SessionUsuario) -> SessionUsuario:
-        self.db.add(sesion)
+    def create(self, session: SessionUsuario) -> SessionUsuario:
+        self.db.add(session)
         self.db.commit()
-        self.db.refresh(sesion)
-        return sesion
+        self.db.refresh(session)
+        return session
 
-    def obtener_sesion_por_token(self, refresh_token: str) -> SessionUsuario | None:
+    def get_by_refresh_token(self, refresh_token: str) -> Optional[SessionUsuario]:
         return (
             self.db.query(SessionUsuario)
             .filter(SessionUsuario.refresh_token == refresh_token)
             .first()
         )
 
-    def revocar_sesion(self, sesion: SessionUsuario) -> SessionUsuario:
-        sesion.is_revoked = True
+    def mark_as_used(self, session: SessionUsuario) -> SessionUsuario:
+        session.used_at = datetime.now(timezone.utc)
         self.db.commit()
-        self.db.refresh(sesion)
-        return sesion
+        self.db.refresh(session)
+        return session
 
-    def crear_token_recuperacion(self, recovery: RecuperacionContrasena) -> RecuperacionContrasena:
+    def revoke(self, session: SessionUsuario) -> None:
+        session.is_revoked = True
+        self.db.commit()
+
+    def revoke_family(self, family_id: str) -> None:
+        self.db.query(SessionUsuario).filter(
+            SessionUsuario.family_id == family_id,
+            SessionUsuario.is_revoked == False,
+        ).update({"is_revoked": True})
+        self.db.commit()
+
+    def revoke_all_for_user(self, user_id: int) -> None:
+        self.db.query(SessionUsuario).filter(
+            SessionUsuario.user_id == user_id,
+            SessionUsuario.is_revoked == False,
+        ).update({"is_revoked": True})
+        self.db.commit()
+
+    def create_recovery_token(self, recovery: RecuperacionContrasena) -> RecuperacionContrasena:
         self.db.add(recovery)
         self.db.commit()
         self.db.refresh(recovery)
         return recovery
 
-    def obtener_token_recuperacion(self, token: str) -> RecuperacionContrasena | None:
+    def get_valid_recovery_token(self, token: str) -> Optional[RecuperacionContrasena]:
         return (
             self.db.query(RecuperacionContrasena)
-            .filter(RecuperacionContrasena.token == token)
+            .filter(
+                RecuperacionContrasena.token == token,
+                RecuperacionContrasena.is_used == False,
+                RecuperacionContrasena.expires_at > datetime.now(timezone.utc),
+            )
             .first()
         )
 
-    def marcar_token_usado(self, recovery: RecuperacionContrasena) -> RecuperacionContrasena:
+    def mark_recovery_token_used(self, recovery: RecuperacionContrasena) -> None:
         recovery.is_used = True
         self.db.commit()
-        self.db.refresh(recovery)
-        return recovery

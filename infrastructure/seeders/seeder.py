@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 from infrastructure.models.models import (
@@ -9,11 +10,20 @@ from infrastructure.models.models import (
     Rol,
     Usuario,
 )
+from infrastructure.security.password import hash_password
 
 
 def cargar_datos_iniciales(db: Session):
     # 0. Roles y Usuarios iniciales de seguridad
     if not db.query(Rol).first():
+        admin_password = os.getenv("SEED_ADMIN_PASSWORD")
+        vet_password = os.getenv("SEED_VET_PASSWORD")
+
+        if not admin_password or not vet_password:
+            raise ValueError(
+                "Faltan las variables de entorno SEED_ADMIN_PASSWORD o SEED_VET_PASSWORD para el seeder."
+            )
+
         rol_admin = Rol(name="admin", description="Administrador del sistema")
         rol_vet = Rol(name="veterinario", description="Médico veterinario supervisor")
         rol_est = Rol(name="estudiante", description="Estudiante en práctica clínica")
@@ -22,14 +32,14 @@ def cargar_datos_iniciales(db: Session):
 
         admin_user = Usuario(
             email="admin@uct.cl",
-            hashed_password="pbkdf2:sha256:placeholder_hash_admin123",
+            hashed_password=hash_password(admin_password),
             full_name="Administrador Clínica",
             is_active=True,
             role_id=rol_admin.id,
         )
         vet_user = Usuario(
             email="veterinario@uct.cl",
-            hashed_password="pbkdf2:sha256:placeholder_hash_vet123",
+            hashed_password=hash_password(vet_password),
             full_name="Dra. Laura Méndez",
             is_active=True,
             role_id=rol_vet.id,

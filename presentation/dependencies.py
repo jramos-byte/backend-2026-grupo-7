@@ -12,7 +12,7 @@ from application.services.consultation_service import ConsultationServicio
 from application.services.owner_service import OwnerServicio
 from application.services.pet_service import PetServicio
 from application.services.student_service import StudentServicio
-from infrastructure.repositories.user_repository import UserRepo
+from infrastructure.repositories.user_repository import UserRepository
 from application.services.auth_service import AuthServicio
 from infrastructure.models.models import Usuario
 
@@ -72,16 +72,15 @@ def get_consultation_service(
 def get_auth_service(
     db: Session = Depends(get_db),
 ) -> AuthServicio:
-    return AuthServicio(UserRepo(db))
+    return AuthServicio(UserRepository(db))
 
 def get_current_user(
     payload: dict = Depends(get_token_payload),
     db: Session = Depends(get_db),
 ) -> Usuario:
 
-    repo = UserRepo(db)
-
-    usuario = repo.obtener_por_id(int(payload["sub"]))
+    repo = UserRepository(db)
+    usuario = repo.get_by_id(int(payload["sub"]))
 
     if usuario is None or not usuario.is_active:
         raise HTTPException(

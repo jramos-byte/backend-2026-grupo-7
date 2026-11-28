@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 from infrastructure.models.models import Usuario
-from infrastructure.repositories.user_repository import UserRepo
+from infrastructure.repositories.user_repository import UserRepository
 from infrastructure.security.password import hash_password
 from presentation.schemas.dtos.auth import (
     RegistroRequest,
@@ -12,7 +12,7 @@ from presentation.schemas.dtos.auth import LoginRequest
 
 class AuthServicio:
 
-    def __init__(self, user_repo: UserRepo):
+    def __init__(self, user_repo: UserRepository):
         self.user_repo = user_repo
 
     def registrar(self, datos: RegistroRequest) -> UsuarioResponse:
@@ -25,7 +25,7 @@ class AuthServicio:
                 detail="El nombre no puede estar vacio",
             )
 
-        if self.user_repo.obtener_por_email(email):
+        if self.user_repo.get_by_email(email):
             raise HTTPException(
                 status_code=409,
                 detail="El correo ya se encuentra registrado",
@@ -48,12 +48,12 @@ class AuthServicio:
         )
 
         try:
-            usuario = self.user_repo.crear_usuario(usuario)
+            usuario = self.user_repo.create(usuario)
 
         except IntegrityError:
             self.user_repo.db.rollback()
 
-            if self.user_repo.obtener_por_email(email):
+            if self.user_repo.get_by_email(email):
                 raise HTTPException(
                     status_code=409,
                     detail="El correo ya se encuentra registrado",
@@ -71,7 +71,7 @@ class AuthServicio:
     def autenticar(self, datos: LoginRequest) -> Usuario:
         email = str(datos.email).lower()
 
-        usuario = self.user_repo.obtener_por_email(email)
+        usuario = self.user_repo.get_by_email(email)
 
         if usuario is None:
             raise HTTPException(

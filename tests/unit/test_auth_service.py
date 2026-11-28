@@ -14,18 +14,18 @@ from presentation.schemas.dtos.auth import LoginRequest
 def repo():
     repositorio = MagicMock()
 
-    repositorio.obtener_por_email.return_value = None
+    repositorio.get_by_email.return_value = None
 
     repositorio.obtener_rol_por_nombre.return_value = Rol(
         id=3,
         name="estudiante",
     )
 
-    def crear_usuario(usuario):
+    def create(usuario):
         usuario.id = 1
         return usuario
 
-    repositorio.crear_usuario.side_effect = crear_usuario
+    repositorio.create.side_effect = create
 
     return repositorio
 
@@ -49,7 +49,7 @@ def test_registro_exitoso(repo, datos):
     assert resultado.full_name == datos.full_name
     assert resultado.is_active is True
 
-    repo.crear_usuario.assert_called_once()
+    repo.create.assert_called_once()
 
 
 def test_registro_password_hasheada(repo, datos):
@@ -57,7 +57,7 @@ def test_registro_password_hasheada(repo, datos):
 
     servicio.registrar(datos)
 
-    usuario = repo.crear_usuario.call_args.args[0]
+    usuario = repo.create.call_args.args[0]
 
     assert usuario.hashed_password != datos.password
     assert usuario.hashed_password.startswith("$argon2id$")
@@ -74,7 +74,7 @@ def test_registro_asigna_rol_estudiante(repo, datos):
 
     assert resultado.rol == "estudiante"
 
-    usuario = repo.crear_usuario.call_args.args[0]
+    usuario = repo.create.call_args.args[0]
 
     assert usuario.role_id == 3
 
@@ -84,7 +84,7 @@ def test_registro_asigna_rol_estudiante(repo, datos):
 
 
 def test_registro_correo_duplicado(repo, datos):
-    repo.obtener_por_email.return_value = MagicMock()
+    repo.get_by_email.return_value = MagicMock()
 
     servicio = AuthServicio(repo)
 
@@ -93,7 +93,7 @@ def test_registro_correo_duplicado(repo, datos):
 
     assert exc.value.status_code == 409
 
-    repo.crear_usuario.assert_not_called()
+    repo.create.assert_not_called()
 
 
 def test_registro_sin_rol_configurado(repo, datos):
@@ -106,7 +106,7 @@ def test_registro_sin_rol_configurado(repo, datos):
 
     assert exc.value.status_code == 500
 
-    repo.crear_usuario.assert_not_called()
+    repo.create.assert_not_called()
 
 
 def test_registro_no_expone_password(repo, datos):
@@ -128,7 +128,7 @@ def test_registro_normaliza_correo(repo, datos):
 
     assert resultado.email == "test@example.com"
 
-    repo.obtener_por_email.assert_called_once_with(
+    repo.get_by_email.assert_called_once_with(
         "test@example.com"
     )
 
@@ -143,7 +143,7 @@ def test_registro_nombre_solo_espacios(repo, datos):
 
     assert exc.value.status_code == 422
 
-    repo.crear_usuario.assert_not_called()
+    repo.create.assert_not_called()
 
 @pytest.fixture
 def usuario_login():
@@ -158,7 +158,7 @@ def usuario_login():
 
 
 def test_login_credenciales_correctas(repo, usuario_login):
-    repo.obtener_por_email.return_value = usuario_login
+    repo.get_by_email.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -173,7 +173,7 @@ def test_login_credenciales_correctas(repo, usuario_login):
 
 
 def test_login_password_incorrecta(repo, usuario_login):
-    repo.obtener_por_email.return_value = usuario_login
+    repo.get_by_email.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -206,7 +206,7 @@ def test_login_usuario_inexistente(repo):
 
 def test_login_usuario_inactivo(repo, usuario_login):
     usuario_login.is_active = False
-    repo.obtener_por_email.return_value = usuario_login
+    repo.get_by_email.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -222,7 +222,7 @@ def test_login_usuario_inactivo(repo, usuario_login):
 
 
 def test_login_normaliza_correo(repo, usuario_login):
-    repo.obtener_por_email.return_value = usuario_login
+    repo.get_by_email.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -233,6 +233,6 @@ def test_login_normaliza_correo(repo, usuario_login):
         )
     )
 
-    repo.obtener_por_email.assert_called_once_with(
+    repo.get_by_email.assert_called_once_with(
         "test@example.com"
     )

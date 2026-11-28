@@ -1,6 +1,9 @@
-
 from argon2 import PasswordHasher, Type
-from argon2.exceptions import VerifyMismatchError, VerificationError
+from argon2.exceptions import (
+    VerifyMismatchError,
+    VerificationError,
+    InvalidHashError,
+)
 
 
 hasher = PasswordHasher(
@@ -11,6 +14,7 @@ hasher = PasswordHasher(
     salt_len=16,
     type=Type.ID,
 )
+
 
 def validar_password(password: str) -> None:
     if len(password) < 12:
@@ -32,5 +36,10 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, password_hash: str) -> bool:
     try:
         return hasher.verify(password_hash, password)
-    except (VerifyMismatchError, VerificationError):
+
+    except (
+        VerifyMismatchError,
+        VerificationError,
+        InvalidHashError,
+    ):
         return False

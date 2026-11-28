@@ -20,12 +20,12 @@ def usuario():
 
 @pytest.fixture
 def repo():
-    with patch("presentation.dependencies.UserRepo") as mock:
+    with patch("presentation.dependencies.UserRepository") as mock:
         yield mock.return_value
 
 
 def test_usuario_autenticado(repo, usuario):
-    repo.obtener_por_id.return_value = usuario
+    repo.get_by_id.return_value = usuario
 
     resultado = get_current_user(
         payload={"sub": "1"},
@@ -33,11 +33,11 @@ def test_usuario_autenticado(repo, usuario):
     )
 
     assert resultado.id == 1
-    repo.obtener_por_id.assert_called_once_with(1)
+    repo.get_by_id.assert_called_once_with(1)
 
 
 def test_usuario_inexistente(repo):
-    repo.obtener_por_id.return_value = None
+    repo.get_by_id.return_value = None
 
     with pytest.raises(HTTPException) as exc:
         get_current_user(
@@ -50,7 +50,7 @@ def test_usuario_inexistente(repo):
 
 def test_usuario_inactivo(repo, usuario):
     usuario.is_active = False
-    repo.obtener_por_id.return_value = usuario
+    repo.get_by_id.return_value = usuario
 
     with pytest.raises(HTTPException) as exc:
         get_current_user(
