@@ -9,7 +9,9 @@ from infrastructure.models.models import Usuario
 from infrastructure.security.password import hash_password
 from presentation.schemas.dtos.auth import LoginRequest
 from datetime import datetime, timedelta, timezone
-
+from infrastructure.models.models import SessionUsuario
+from infrastructure.security.jwt import verify_access_token
+from infrastructure.security.refresh import hash_refresh_token
 
 @pytest.fixture
 def repo():
@@ -389,3 +391,107 @@ def test_login_bloqueo_expirado_password_incorrecta(
         usuario_login,
         locked_until=None,
     )
+
+def test_login_genera_access_token(repo, usuario_login):
+    repo.get_by_email.return_value = usuario_login
+    session_repo = MagicMock()
+
+    servicio = AuthServicio(repo, session_repo)
+
+    tokens, refresh = servicio.login(
+        LoginRequest(
+            email="test@example.com",
+            password="Veterinaria123",
+        )
+    )
+
+    payload = verify_access_token(tokens.access_token)
+
+    assert payload["sub"] == str(usuario_login.id)
+    assert payload["type"] == "access"
+    assert payload["version"] == usuario_login.token_version
+    assert tokens.token_type == "bearer"
+
+
+def test_login_persiste_refresh_hasheado(repo, usuario_login):
+    repo.get_by_email.return_value = usuario_login
+    session_repo = MagicMock()
+
+    servicio = AuthServicio(repo, session_repo)
+
+    tokens, refresh = servicio.login(
+        LoginRequest(
+            email="test@example.com",
+            password="Veterinaria123",
+        )
+    )
+
+    session_repo.create.assert_called_once()
+
+    sesion = session_repo.create.call_args.args[0]
+
+    assert isinstance(sesion, SessionUsuario)
+    assert sesion.user_id == usuario_login.id
+    assert sesion.refresh_token == hash_refresh_token(refresh)
+    assert sesion.refresh_token != refresh
+
+
+def test_login_crea_sesion_valida(repo, usuario_login):
+    repo.get_by_email.return_value = usuario_login
+    session_repo = MagicMock()
+
+    servicio = AuthServicio(repo, session_repo)
+
+    servicio.login(
+        LoginRequest(
+            email="test@example.com",
+            password="Veterinaria123",
+        )
+    )
+
+    sesion = session_repo.create.call_args.args[0]
+
+    assert sesion.family_id
+    assert sesion.is_revoked is False
+    assert sesion.used_at is None
+    assert sesion.expires_at > datetime.now(timezone.utc)
+
+
+def test_login_incorrecto_no_crea_sesion(repo, usuario_login):
+    repo.get_by_email.return_value = usuario_login
+    session_repo = MagicMock()
+
+    servicio = AuthServicio(repo, session_repo)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.login(
+            LoginRequest(
+                email="test@example.com",
+                password="Incorrecta123",
+            )
+        )
+
+    assert exc.value.status_code == 401
+
+    session_repo.create.assert_not_called()
+
+
+def test_login_genera_familias_distintas(repo, usuario_login):
+    repo.get_by_email.return_value = usuario_login
+    session_repo = MagicMock()
+
+    servicio = AuthServicio(repo, session_repo)
+
+    datos = LoginRequest(
+        email="test@example.com",
+        password="Veterinaria123",
+    )
+
+    _, refresh_1 = servicio.login(datos)
+    _, refresh_2 = servicio.login(datos)
+
+    sesion_1 = session_repo.create.call_args_list[0].args[0]
+    sesion_2 = session_repo.create.call_args_list[1].args[0]
+
+    assert refresh_1 != refresh_2
+    assert sesion_1.family_id != sesion_2.family_id

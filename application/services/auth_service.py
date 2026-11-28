@@ -10,14 +10,29 @@ from presentation.schemas.dtos.auth import (
 from infrastructure.security.password import verify_password
 from presentation.schemas.dtos.auth import LoginRequest
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+from infrastructure.models.models import SessionUsuario
+from infrastructure.repositories.session_repository import SessionRepository
+from infrastructure.security.jwt import create_access_token
+from infrastructure.security.refresh import (
+    create_refresh_token,
+    hash_refresh_token,
+    get_refresh_expiration,
+)
+from presentation.schemas.dtos.auth import TokenResponse
 
 MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
 
 class AuthServicio:
 
-    def __init__(self, user_repo: UserRepository):
+    def __init__(
+        self,
+        user_repo: UserRepository,
+        session_repo: SessionRepository | None = None,
+    ):
         self.user_repo = user_repo
+        self.session_repo = session_repo
 
     def registrar(self, datos: RegistroRequest) -> UsuarioResponse:
         email = str(datos.email).lower()
@@ -125,3 +140,33 @@ class AuthServicio:
         self.user_repo.reset_failed_attempts(usuario)
 
         return usuario
+    def login(self, datos: LoginRequest) -> tuple[TokenResponse, str]:
+        if self.session_repo is None:
+            raise RuntimeError(
+                "Repositorio de sesiones no configurado"
+            )
+
+        usuario = self.autenticar(datos)
+
+        access_token = create_access_token(
+            user_id=usuario.id,
+            token_version=usuario.token_version,
+        )
+
+        refresh_token = create_refresh_token()
+
+        sesion = SessionUsuario(
+            user_id=usuario.id,
+            family_id=str(uuid4()),
+            refresh_token=hash_refresh_token(refresh_token),
+            expires_at=get_refresh_expiration(),
+            used_at=None,
+            is_revoked=False,
+        )
+
+        self.session_repo.create(sesion)
+
+        return (
+            TokenResponse(access_token=access_token),
+            refresh_token,
+        )

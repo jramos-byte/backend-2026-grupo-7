@@ -15,6 +15,7 @@ from application.services.student_service import StudentServicio
 from infrastructure.repositories.user_repository import UserRepository
 from application.services.auth_service import AuthServicio
 from infrastructure.models.models import Usuario
+from infrastructure.repositories.session_repository import SessionRepository
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -72,7 +73,10 @@ def get_consultation_service(
 def get_auth_service(
     db: Session = Depends(get_db),
 ) -> AuthServicio:
-    return AuthServicio(UserRepository(db))
+    return AuthServicio(
+        UserRepository(db),
+        SessionRepository(db),
+    )
 
 def get_current_user(
     payload: dict = Depends(get_token_payload),

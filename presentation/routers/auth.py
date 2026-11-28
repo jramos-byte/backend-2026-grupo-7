@@ -7,6 +7,13 @@ from presentation.schemas.dtos.auth import (
 )
 from infrastructure.models.models import Usuario
 from presentation.dependencies import get_current_user
+from fastapi import Response
+from presentation.schemas.dtos.auth import (
+    LoginRequest,
+    TokenResponse,
+)
+from presentation.security.cookies import set_refresh_cookie
+from presentation.security.csrf import validate_origin
 
 router = APIRouter(
     prefix="/auth",
@@ -39,3 +46,22 @@ def obtener_usuario_actual(
         rol=usuario.role.name,
         is_active=usuario.is_active,
     )
+
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(validate_origin)],
+)
+def login(
+    datos: LoginRequest,
+    response: Response,
+    servicio: AuthServicio = Depends(get_auth_service),
+):
+    tokens, refresh_token = servicio.login(datos)
+
+    set_refresh_cookie(response, refresh_token)
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return tokens
