@@ -15,6 +15,8 @@ from application.services.consultation_service import ConsultationServicio
 from application.services.owner_service import OwnerServicio
 from application.services.pet_service import PetServicio
 from application.services.student_service import StudentServicio
+from infrastructure.repositories.user_repository import UserRepo
+from application.services.auth_service import AuthServicio
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -71,3 +73,8 @@ def get_consultation_service(
     return ConsultationServicio(
         ConsultationRepo(db), PetRepo(db), StudentRepo(db)
     )
+
+def get_auth_service(
+    db: Session = Depends(get_db),
+) -> AuthServicio:
+    return AuthServicio(UserRepo(db))
