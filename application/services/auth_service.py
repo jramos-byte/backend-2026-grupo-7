@@ -7,7 +7,8 @@ from presentation.schemas.dtos.auth import (
     RegistroRequest,
     UsuarioResponse,
 )
-
+from infrastructure.security.password import verify_password
+from presentation.schemas.dtos.auth import LoginRequest
 
 class AuthServicio:
 
@@ -67,3 +68,30 @@ class AuthServicio:
             rol=rol.name,
             is_active=usuario.is_active,
         )
+    def autenticar(self, datos: LoginRequest) -> Usuario:
+        email = str(datos.email).lower()
+
+        usuario = self.user_repo.obtener_por_email(email)
+
+        if usuario is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Credenciales invalidas",
+            )
+
+        if not verify_password(
+            datos.password,
+            usuario.hashed_password,
+        ):
+            raise HTTPException(
+                status_code=401,
+                detail="Credenciales invalidas",
+            )
+
+        if not usuario.is_active:
+            raise HTTPException(
+                status_code=401,
+                detail="Credenciales invalidas",
+            )
+
+        return usuario

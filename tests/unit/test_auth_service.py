@@ -5,6 +5,9 @@ from application.services.auth_service import AuthServicio
 from infrastructure.models.models import Rol
 from infrastructure.security.password import verify_password
 from presentation.schemas.dtos.auth import RegistroRequest
+from infrastructure.models.models import Usuario
+from infrastructure.security.password import hash_password
+from presentation.schemas.dtos.auth import LoginRequest
 
 
 @pytest.fixture
@@ -141,3 +144,95 @@ def test_registro_nombre_solo_espacios(repo, datos):
     assert exc.value.status_code == 422
 
     repo.crear_usuario.assert_not_called()
+
+@pytest.fixture
+def usuario_login():
+    return Usuario(
+        id=1,
+        email="test@example.com",
+        full_name="Usuario de prueba",
+        hashed_password=hash_password("Veterinaria123"),
+        is_active=True,
+        role_id=3,
+    )
+
+
+def test_login_credenciales_correctas(repo, usuario_login):
+    repo.obtener_por_email.return_value = usuario_login
+
+    servicio = AuthServicio(repo)
+
+    resultado = servicio.autenticar(
+        LoginRequest(
+            email="test@example.com",
+            password="Veterinaria123",
+        )
+    )
+
+    assert resultado.id == usuario_login.id
+
+
+def test_login_password_incorrecta(repo, usuario_login):
+    repo.obtener_por_email.return_value = usuario_login
+
+    servicio = AuthServicio(repo)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.autenticar(
+            LoginRequest(
+                email="test@example.com",
+                password="Incorrecta123",
+            )
+        )
+
+    assert exc.value.status_code == 401
+    assert exc.value.detail == "Credenciales invalidas"
+
+
+def test_login_usuario_inexistente(repo):
+    servicio = AuthServicio(repo)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.autenticar(
+            LoginRequest(
+                email="noexiste@example.com",
+                password="Veterinaria123",
+            )
+        )
+
+    assert exc.value.status_code == 401
+    assert exc.value.detail == "Credenciales invalidas"
+
+
+def test_login_usuario_inactivo(repo, usuario_login):
+    usuario_login.is_active = False
+    repo.obtener_por_email.return_value = usuario_login
+
+    servicio = AuthServicio(repo)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.autenticar(
+            LoginRequest(
+                email="test@example.com",
+                password="Veterinaria123",
+            )
+        )
+
+    assert exc.value.status_code == 401
+
+
+def test_login_normaliza_correo(repo, usuario_login):
+    repo.obtener_por_email.return_value = usuario_login
+
+    servicio = AuthServicio(repo)
+
+    servicio.autenticar(
+        LoginRequest(
+            email="TEST@example.com",
+            password="Veterinaria123",
+        )
+    )
+
+    repo.obtener_por_email.assert_called_once_with(
+        "test@example.com"
+    )
