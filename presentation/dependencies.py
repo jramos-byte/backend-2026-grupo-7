@@ -2,15 +2,12 @@ import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
-
 from infrastructure.database import SessionLocal
 from infrastructure.security.jwt import verify_access_token
-
 from infrastructure.repositories.consultation_repository import ConsultationRepo
 from infrastructure.repositories.owner_repository import OwnerRepo
 from infrastructure.repositories.pet_repository import PetRepo
 from infrastructure.repositories.student_repository import StudentRepo
-
 from application.services.consultation_service import ConsultationServicio
 from application.services.owner_service import OwnerServicio
 from application.services.pet_service import PetServicio
@@ -110,3 +107,16 @@ def require_roles(*roles: str):
         return usuario
 
     return verificar_rol
+
+require_read = require_roles(
+    "admin",
+    "veterinario",
+    "estudiante",
+)
+
+require_write = require_roles(
+    "admin",
+    "veterinario",
+)
+
+require_delete = require_roles("admin")
