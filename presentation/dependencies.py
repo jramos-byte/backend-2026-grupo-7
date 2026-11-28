@@ -17,12 +17,12 @@ from application.services.pet_service import PetServicio
 from application.services.student_service import StudentServicio
 from infrastructure.repositories.user_repository import UserRepo
 from application.services.auth_service import AuthServicio
+from infrastructure.models.models import Usuario
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-# Dependencia de base de datos
 def get_db():
     db = SessionLocal()
     try:
@@ -31,7 +31,6 @@ def get_db():
         db.close()
 
 
-# Dependencia de autenticacion JWT
 def get_token_payload(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
 ) -> dict:
@@ -54,7 +53,6 @@ def get_token_payload(
         ) from None
 
 
-# Dependencias de servicios del negocio
 def get_owner_service(db: Session = Depends(get_db)) -> OwnerServicio:
     return OwnerServicio(OwnerRepo(db))
 
@@ -78,3 +76,37 @@ def get_auth_service(
     db: Session = Depends(get_db),
 ) -> AuthServicio:
     return AuthServicio(UserRepo(db))
+
+def get_current_user(
+    payload: dict = Depends(get_token_payload),
+    db: Session = Depends(get_db),
+) -> Usuario:
+
+    repo = UserRepo(db)
+
+    usuario = repo.obtener_por_id(int(payload["sub"]))
+
+    if usuario is None or not usuario.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="Usuario no autorizado",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    return usuario
+
+def require_roles(*roles: str):
+
+    def verificar_rol(
+        usuario: Usuario = Depends(get_current_user),
+    ) -> Usuario:
+
+        if usuario.role is None or usuario.role.name not in roles:
+            raise HTTPException(
+                status_code=403,
+                detail="Permisos insuficientes",
+            )
+
+        return usuario
+
+    return verificar_rol
