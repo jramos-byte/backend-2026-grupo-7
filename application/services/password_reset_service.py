@@ -31,7 +31,7 @@ class PasswordResetRepository(Protocol):
     def add_token(self, jti: str, user_id: int, created_at: datetime, expires_at: datetime) -> None: ...
     def get_token(self, jti: str): ...
     def consume_token(self, jti: str, now: datetime) -> bool: ...
-    def update_password(self, user_id: int, password_hash: str, now: datetime) -> None: ...
+    def update_password(self, user_id: int, password_hash: str) -> None: ...
     def revoke_all_sessions(self, user_id: int, now: datetime) -> None: ...
     def commit(self) -> None: ...
     def rollback(self) -> None: ...
@@ -49,11 +49,11 @@ def _utcnow() -> datetime:
 
 class PasswordResetService:
     def __init__(self, repo: PasswordResetRepository, email_sender, limiter,
-                 hash_password: Callable[[str], str], validate_password: Callable[[str], None],
+                 hash_password: Callable[[str], str], validar_password: Callable[[str], None],
                  build_link: Callable[[str], str], expose_link: bool = False,
                  clock: Callable[[], datetime] = _utcnow):
         self.repo, self.email_sender, self.limiter = repo, email_sender, limiter
-        self.hash_password, self.validate_password = hash_password, validate_password
+        self.hash_password, self.validar_password = hash_password, validar_password
         self.build_link, self.expose_link, self.clock = build_link, expose_link, clock
 
     # -- Solicitud --------------------------------------------------------
@@ -99,7 +99,7 @@ class PasswordResetService:
 
         # Se valida la política ANTES de consumir: una clave débil no quema el enlace.
         try:
-            self.validate_password(new_password)
+            self.validar_password(new_password)
         except ValueError as exc:
             raise WeakPassword(str(exc))
 
@@ -110,9 +110,10 @@ class PasswordResetService:
             if not self.repo.consume_token(claims.jti, now):
                 self.repo.rollback()
                 raise InvalidResetToken()
-            self.repo.update_password(user.id, new_hash, now)
+            self.repo.update_password(user.id, new_hash)  # incrementa token_version en 1
             self.repo.invalidate_pending_tokens(user.id, now)   # otros permisos de recuperación
             self.repo.revoke_all_sessions(user.id, now)          # refresh tokens
+            # (los access JWT anteriores quedan inválidos por el token_version incrementado)
             self.repo.commit()
         except InvalidResetToken:
             raise

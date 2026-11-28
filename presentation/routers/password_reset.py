@@ -8,7 +8,7 @@ from application.services.password_reset_service import (
 )
 from infrastructure.repositories.password_reset_repository import SqlAlchemyPasswordResetRepository
 from infrastructure.security.email_sender import build_link, delivery_mode, get_email_sender
-from infrastructure.security.password_policy import hash_password, validate_password
+from infrastructure.security.password import hash_password, validar_password
 from infrastructure.security.rate_limiter import RateLimiter
 from presentation.dependencies import get_db
 from presentation.schemas.dtos.password_reset import (
@@ -29,7 +29,7 @@ def get_limiter() -> RateLimiter:
 def get_service(db: Session = Depends(get_db), limiter: RateLimiter = Depends(get_limiter)) -> PasswordResetService:
     return PasswordResetService(
         repo=SqlAlchemyPasswordResetRepository(db), email_sender=get_email_sender(), limiter=limiter,
-        hash_password=hash_password, validate_password=validate_password, build_link=build_link,
+        hash_password=hash_password, validar_password=validar_password, build_link=build_link,
         expose_link=delivery_mode() == "json",
     )
 

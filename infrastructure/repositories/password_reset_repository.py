@@ -1,10 +1,10 @@
 """Repositorio SQLAlchemy de recuperación.
 
 ASUNCIONES sobre modelos de A/B (ajustar nombres si difieren):
-  Usuario:       id, correo, password_hash, password_changed_at, activo
+  Usuario:       id, correo, password_hash, token_version, activo
   SesionRefresh: usuario_id, revoked_at   (refresh tokens persistidos por B)
-Invalidación de ACCESS tokens: B debe rechazar todo access JWT con `iat` anterior a
-Usuario.password_changed_at (aquí se actualiza al cambiar la clave).
+Invalidación de ACCESS tokens: al cambiar la clave se incrementa Usuario.token_version
+en 1; B rechaza todo access JWT cuyo claim `version` no coincida con ese valor.
 """
 from datetime import datetime
 
@@ -44,9 +44,10 @@ class SqlAlchemyPasswordResetRepository:
                               .values(used_at=now))
         return res.rowcount == 1
 
-    def update_password(self, user_id: int, password_hash: str, now: datetime) -> None:
+    def update_password(self, user_id: int, password_hash: str) -> None:
+        # Incremento atómico en SQL (no lee-modifica-escribe en Python).
         self.db.execute(update(Usuario).where(Usuario.id == user_id)
-                        .values(password_hash=password_hash, password_changed_at=now))
+                        .values(password_hash=password_hash, token_version=Usuario.token_version + 1))
 
     def revoke_all_sessions(self, user_id: int, now: datetime) -> None:
         self.db.execute(update(SesionRefresh)

@@ -4,6 +4,9 @@ import uuid
 from dataclasses import dataclass
 
 import jwt
+from dotenv import load_dotenv
+
+load_dotenv()
 
 PURPOSE = "password_reset"
 ALGORITHM = "HS256"
@@ -22,10 +25,12 @@ class ResetClaims:
 
 
 def get_secret() -> str:
-    # Secreto DISTINTO al del Access JWT: un access token nunca valida como reset.
-    secret = os.getenv("RESET_JWT_SECRET", "")
-    if len(secret) < 32:
-        raise RuntimeError("RESET_JWT_SECRET debe definirse con al menos 32 caracteres.")
+    # Misma variable que el Access JWT (infrastructure/security/jwt.py). Los tokens no
+    # se confunden entre sí por sus claims: este lleva `purpose=password_reset` y no
+    # lleva `type`/`version`; el access lleva `type=access` y no lleva `purpose`.
+    secret = os.getenv("JWT_SECRET")
+    if not secret or len(secret.encode()) < 32:
+        raise RuntimeError("JWT_SECRET no configurado o insuficiente")
     return secret
 
 

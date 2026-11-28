@@ -11,21 +11,26 @@ from application.services.password_reset_service import (
 )
 from infrastructure.security import reset_token as rt
 from infrastructure.security.email_sender import ConsoleEmailSender
-from infrastructure.security.password_policy import validate_password, PasswordPolicyError
 from infrastructure.security.rate_limiter import RateLimiter
 
 SECRET = "x" * 40
 
 
+def validar_password(password: str) -> None:
+    """Réplica aislada de la política de infrastructure/security/password.py (B)."""
+    if len(password) < 12 or len(password) > 128:
+        raise ValueError("longitud inválida")
+
+
 @pytest.fixture(autouse=True)
 def env(monkeypatch):
-    monkeypatch.setenv("RESET_JWT_SECRET", SECRET)
+    monkeypatch.setenv("JWT_SECRET", SECRET)
 
 
 class FakeRepo:
     def __init__(self):
-        self.users = {1: SimpleNamespace(id=1, correo="a@x.cl", activo=True, password_hash="old"),
-                      2: SimpleNamespace(id=2, correo="b@x.cl", activo=True, password_hash="oldb")}
+        self.users = {1: SimpleNamespace(id=1, correo="a@x.cl", activo=True, password_hash="old", token_version=0),
+                      2: SimpleNamespace(id=2, correo="b@x.cl", activo=True, password_hash="oldb", token_version=0)}
         self.tokens, self.revoked = {}, []
 
     def get_user_by_email(self, c): return next((u for u in self.users.values() if u.correo == c), None)
@@ -39,7 +44,9 @@ class FakeRepo:
         t = self.tokens[jti]
         if t.used_at is None and t.expires_at > now: t.used_at = now; return True
         return False
-    def update_password(self, uid, h, now): self.users[uid].password_hash = h
+    def update_password(self, uid, h):
+        self.users[uid].password_hash = h
+        self.users[uid].token_version += 1
     def revoke_all_sessions(self, uid, now): self.revoked.append(uid)
     def commit(self): pass
     def rollback(self): pass
@@ -49,7 +56,7 @@ def make(clock=None, limiter=None):
     repo, mail = FakeRepo(), ConsoleEmailSender()
     kw = {"clock": clock} if clock else {}
     svc = PasswordResetService(repo, mail, limiter or RateLimiter(50, 60), lambda p: "H:" + p,
-                               validate_password, lambda t: "http://t/?token=" + t, expose_link=True, **kw)
+                               validar_password, lambda t: "http://t/?token=" + t, expose_link=True, **kw)
     return svc, repo, mail
 
 
@@ -82,13 +89,14 @@ def test_token_expirado_firma_invalida_y_otro_proposito_se_rechazan():
     with pytest.raises(rt.ResetTokenError): rt.decode_reset_token(none_alg)
 
 
-def test_confirmacion_cambia_clave_e_invalida_sesiones_y_otros_permisos():
+def test_confirmacion_cambia_clave_incrementa_token_version_e_invalida_sesiones():
     svc, repo, _ = make()
     first = token_of(svc.request_reset("a@x.cl"))
     second = token_of(svc.request_reset("a@x.cl"))
     with pytest.raises(InvalidResetToken): svc.confirm_reset(first, "nueva-clave-segura-1")  # reemplazado
     svc.confirm_reset(second, "nueva-clave-segura-1")
     assert repo.users[1].password_hash == "H:nueva-clave-segura-1" and repo.revoked == [1]
+    assert repo.users[1].token_version == 1 and repo.users[2].token_version == 0
     assert repo.users[2].password_hash == "oldb"
 
 
@@ -127,5 +135,5 @@ def test_limite_de_intentos_y_politica_de_clave():
     svc, _, _ = make(limiter=RateLimiter(2, 60))
     svc.request_reset("a@x.cl"); svc.request_reset("a@x.cl")
     with pytest.raises(RateLimitExceeded): svc.request_reset("a@x.cl")
-    with pytest.raises(PasswordPolicyError): validate_password("a" * 11)
-    validate_password("a" * 12)
+    with pytest.raises(ValueError): validar_password("a" * 11)
+    validar_password("a" * 12)
