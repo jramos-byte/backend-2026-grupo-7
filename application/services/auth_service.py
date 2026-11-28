@@ -9,6 +9,10 @@ from presentation.schemas.dtos.auth import (
 )
 from infrastructure.security.password import verify_password
 from presentation.schemas.dtos.auth import LoginRequest
+from datetime import datetime, timedelta, timezone
+
+MAX_FAILED_ATTEMPTS = 5
+LOCKOUT_MINUTES = 15
 
 class AuthServicio:
 
@@ -68,30 +72,56 @@ class AuthServicio:
             rol=rol.name,
             is_active=usuario.is_active,
         )
+
     def autenticar(self, datos: LoginRequest) -> Usuario:
         email = str(datos.email).lower()
+        ahora = datetime.now(timezone.utc)
 
         usuario = self.user_repo.get_by_email(email)
 
-        if usuario is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Credenciales invalidas",
+        error_credenciales = HTTPException(
+            status_code=401,
+            detail="Credenciales invalidas",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+        if usuario is None or not usuario.is_active:
+            raise error_credenciales
+
+        if usuario.locked_until is not None:
+            locked_until = usuario.locked_until
+
+            if locked_until.tzinfo is None:
+                locked_until = locked_until.replace(
+                    tzinfo=timezone.utc
+                )
+
+            if locked_until > ahora:
+                raise error_credenciales
+
+            usuario = self.user_repo.reset_failed_attempts(
+                usuario
             )
 
         if not verify_password(
             datos.password,
             usuario.hashed_password,
         ):
-            raise HTTPException(
-                status_code=401,
-                detail="Credenciales invalidas",
+            intentos = (usuario.failed_attempts or 0) + 1
+            bloqueo = None
+
+            if intentos >= MAX_FAILED_ATTEMPTS:
+                bloqueo = ahora + timedelta(
+                    minutes=LOCKOUT_MINUTES
+                )
+
+            self.user_repo.increment_failed_attempts(
+                usuario,
+                locked_until=bloqueo,
             )
 
-        if not usuario.is_active:
-            raise HTTPException(
-                status_code=401,
-                detail="Credenciales invalidas",
-            )
+            raise error_credenciales
+
+        self.user_repo.reset_failed_attempts(usuario)
 
         return usuario

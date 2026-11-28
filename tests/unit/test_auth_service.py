@@ -8,6 +8,7 @@ from presentation.schemas.dtos.auth import RegistroRequest
 from infrastructure.models.models import Usuario
 from infrastructure.security.password import hash_password
 from presentation.schemas.dtos.auth import LoginRequest
+from datetime import datetime, timedelta, timezone
 
 
 @pytest.fixture
@@ -28,7 +29,6 @@ def repo():
     repositorio.create.side_effect = create
 
     return repositorio
-
 
 @pytest.fixture
 def datos():
@@ -154,8 +154,10 @@ def usuario_login():
         hashed_password=hash_password("Veterinaria123"),
         is_active=True,
         role_id=3,
+        token_version=0,
+        failed_attempts=0,
+        locked_until=None,
     )
-
 
 def test_login_credenciales_correctas(repo, usuario_login):
     repo.get_by_email.return_value = usuario_login
@@ -235,4 +237,155 @@ def test_login_normaliza_correo(repo, usuario_login):
 
     repo.get_by_email.assert_called_once_with(
         "test@example.com"
+    )
+
+def test_login_incrementa_intentos_fallidos(repo, usuario_login):
+    repo.get_by_email.return_value = usuario_login
+
+    servicio = AuthServicio(repo)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.autenticar(
+            LoginRequest(
+                email="test@example.com",
+                password="Incorrecta123",
+            )
+        )
+
+    assert exc.value.status_code == 401
+
+    repo.increment_failed_attempts.assert_called_once_with(
+        usuario_login,
+        locked_until=None,
+    )
+
+
+def test_login_bloquea_al_quinto_intento(repo, usuario_login):
+    usuario_login.failed_attempts = 4
+    repo.get_by_email.return_value = usuario_login
+
+    servicio = AuthServicio(repo)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.autenticar(
+            LoginRequest(
+                email="test@example.com",
+                password="Incorrecta123",
+            )
+        )
+
+    assert exc.value.status_code == 401
+
+    bloqueo = repo.increment_failed_attempts.call_args.kwargs[
+        "locked_until"
+    ]
+
+    assert bloqueo is not None
+    assert bloqueo > datetime.now(timezone.utc)
+
+
+def test_login_cuenta_bloqueada(repo, usuario_login):
+    usuario_login.failed_attempts = 5
+    usuario_login.locked_until = datetime.now(
+        timezone.utc
+    ) + timedelta(minutes=15)
+
+    repo.get_by_email.return_value = usuario_login
+
+    servicio = AuthServicio(repo)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.autenticar(
+            LoginRequest(
+                email="test@example.com",
+                password="Veterinaria123",
+            )
+        )
+
+    assert exc.value.status_code == 401
+
+    repo.reset_failed_attempts.assert_not_called()
+    repo.increment_failed_attempts.assert_not_called()
+
+
+def test_login_exitoso_reinicia_intentos(repo, usuario_login):
+    usuario_login.failed_attempts = 3
+    repo.get_by_email.return_value = usuario_login
+
+    servicio = AuthServicio(repo)
+
+    resultado = servicio.autenticar(
+        LoginRequest(
+            email="test@example.com",
+            password="Veterinaria123",
+        )
+    )
+
+    assert resultado.id == usuario_login.id
+
+    repo.reset_failed_attempts.assert_called_once_with(
+        usuario_login
+    )
+
+def test_login_bloqueo_expirado(repo, usuario_login):
+    usuario_login.failed_attempts = 5
+    usuario_login.locked_until = datetime.now(
+        timezone.utc
+    ) - timedelta(minutes=1)
+
+    repo.get_by_email.return_value = usuario_login
+
+    def resetear(usuario):
+        usuario.failed_attempts = 0
+        usuario.locked_until = None
+        return usuario
+
+    repo.reset_failed_attempts.side_effect = resetear
+
+    servicio = AuthServicio(repo)
+
+    resultado = servicio.autenticar(
+        LoginRequest(
+            email="test@example.com",
+            password="Veterinaria123",
+        )
+    )
+
+    assert resultado.id == usuario_login.id
+    assert resultado.failed_attempts == 0
+    assert resultado.locked_until is None
+
+
+def test_login_bloqueo_expirado_password_incorrecta(
+    repo, usuario_login
+):
+    usuario_login.failed_attempts = 5
+    usuario_login.locked_until = datetime.now(
+        timezone.utc
+    ) - timedelta(minutes=1)
+
+    repo.get_by_email.return_value = usuario_login
+
+    def resetear(usuario):
+        usuario.failed_attempts = 0
+        usuario.locked_until = None
+        return usuario
+
+    repo.reset_failed_attempts.side_effect = resetear
+
+    servicio = AuthServicio(repo)
+
+    with pytest.raises(HTTPException) as exc:
+        servicio.autenticar(
+            LoginRequest(
+                email="test@example.com",
+                password="Incorrecta123",
+            )
+        )
+
+    assert exc.value.status_code == 401
+
+    repo.increment_failed_attempts.assert_called_once_with(
+        usuario_login,
+        locked_until=None,
     )
