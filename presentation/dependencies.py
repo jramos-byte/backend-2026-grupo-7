@@ -1,11 +1,26 @@
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy.orm import Session
+
 from infrastructure.database import SessionLocal
 from infrastructure.security.jwt import verify_access_token
 
+from infrastructure.repositories.consultation_repository import ConsultationRepo
+from infrastructure.repositories.owner_repository import OwnerRepo
+from infrastructure.repositories.pet_repository import PetRepo
+from infrastructure.repositories.student_repository import StudentRepo
+
+from application.services.consultation_service import ConsultationServicio
+from application.services.owner_service import OwnerServicio
+from application.services.pet_service import PetServicio
+from application.services.student_service import StudentServicio
+
+
 bearer_scheme = HTTPBearer(auto_error=False)
 
+
+# Dependencia de base de datos
 def get_db():
     db = SessionLocal()
     try:
@@ -13,6 +28,8 @@ def get_db():
     finally:
         db.close()
 
+
+# Dependencia de autenticacion JWT
 def get_token_payload(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
 ) -> dict:
@@ -33,3 +50,24 @@ def get_token_payload(
             detail="Token invalido o expirado",
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
+
+
+# Dependencias de servicios del negocio
+def get_owner_service(db: Session = Depends(get_db)) -> OwnerServicio:
+    return OwnerServicio(OwnerRepo(db))
+
+
+def get_student_service(db: Session = Depends(get_db)) -> StudentServicio:
+    return StudentServicio(StudentRepo(db))
+
+
+def get_pet_service(db: Session = Depends(get_db)) -> PetServicio:
+    return PetServicio(PetRepo(db), OwnerRepo(db))
+
+
+def get_consultation_service(
+    db: Session = Depends(get_db),
+) -> ConsultationServicio:
+    return ConsultationServicio(
+        ConsultationRepo(db), PetRepo(db), StudentRepo(db)
+    )
