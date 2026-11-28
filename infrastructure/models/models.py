@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 import enum
 from sqlalchemy import Boolean, Column, DateTime, Enum, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
@@ -73,7 +73,10 @@ class Usuario(Base):
     full_name = Column(String(150), nullable=False)
     is_active = Column(Boolean, default=True)
     role_id = Column(Integer, ForeignKey("rol.id"), nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    token_version = Column(Integer, default=0, nullable=False)
+    failed_attempts = Column(Integer, default=0, nullable=False)
+    locked_until = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     role = relationship("Rol", back_populates="usuarios")
     sessions = relationship("SessionUsuario", back_populates="usuario", cascade="all, delete-orphan")
     recovery_tokens = relationship("RecuperacionContrasena", back_populates="usuario", cascade="all, delete-orphan")
@@ -83,10 +86,12 @@ class SessionUsuario(Base):
     __tablename__ = "sesiones_de_usuario"
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    family_id = Column(String(100), index=True, nullable=False)
     refresh_token = Column(String(500), unique=True, index=True, nullable=False)
-    expires_at = Column(DateTime, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    used_at = Column(DateTime(timezone=True), nullable=True)
     is_revoked = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     usuario = relationship("Usuario", back_populates="sessions")
 
 
@@ -95,6 +100,6 @@ class RecuperacionContrasena(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
     token = Column(String(500), unique=True, index=True, nullable=False)
-    expires_at = Column(DateTime, nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
     is_used = Column(Boolean, default=False)
     usuario = relationship("Usuario", back_populates="recovery_tokens")
