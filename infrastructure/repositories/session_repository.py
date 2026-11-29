@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy.orm import Session
 from infrastructure.models.models import RecuperacionContrasena, SessionUsuario
+from sqlalchemy import select
 
 
 class SessionRepository:
@@ -65,3 +66,38 @@ class SessionRepository:
     def mark_recovery_token_used(self, recovery: RecuperacionContrasena) -> None:
         recovery.is_used = True
         self.db.commit()
+
+    def get_by_refresh_token_for_update(
+        self, token_hash: str
+    ) -> Optional[SessionUsuario]:
+        consulta = (
+            select(SessionUsuario)
+            .where(
+                SessionUsuario.refresh_token == token_hash
+            )
+            .with_for_update()
+        )
+
+        return self.db.execute(
+            consulta
+        ).scalar_one_or_none()
+
+    def rotate(
+        self,
+        current_session: SessionUsuario,
+        new_session: SessionUsuario,
+    ) -> SessionUsuario:
+        try:
+            current_session.used_at = datetime.now(
+                timezone.utc
+            )
+
+            self.db.add(new_session)
+            self.db.commit()
+            self.db.refresh(new_session)
+
+            return new_session
+
+        except Exception:
+            self.db.rollback()
+            raise

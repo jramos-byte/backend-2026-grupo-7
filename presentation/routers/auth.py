@@ -14,6 +14,8 @@ from presentation.schemas.dtos.auth import (
 )
 from presentation.security.cookies import set_refresh_cookie
 from presentation.security.csrf import validate_origin
+from fastapi import Cookie, HTTPException
+from presentation.security.cookies import COOKIE_NAME
 
 router = APIRouter(
     prefix="/auth",
@@ -61,6 +63,34 @@ def login(
     tokens, refresh_token = servicio.login(datos)
 
     set_refresh_cookie(response, refresh_token)
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return tokens
+
+@router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(validate_origin)],
+)
+def refresh(
+    response: Response,
+    refresh_token: str | None = Cookie(
+        default=None,
+        alias=COOKIE_NAME,
+    ),
+    servicio: AuthServicio = Depends(get_auth_service),
+):
+    if not refresh_token:
+        raise HTTPException(
+            status_code=401,
+            detail="Refresh token requerido",
+        )
+
+    tokens, nuevo_refresh = servicio.refresh(refresh_token)
+
+    set_refresh_cookie(response, nuevo_refresh)
 
     response.headers["Cache-Control"] = "no-store"
 
