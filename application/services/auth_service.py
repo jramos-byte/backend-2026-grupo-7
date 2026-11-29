@@ -90,9 +90,10 @@ class AuthServicio:
 
     def autenticar(self, datos: LoginRequest) -> Usuario:
         email = str(datos.email).lower()
-        ahora = datetime.now(timezone.utc)
 
-        usuario = self.user_repo.get_by_email(email)
+        usuario = self.user_repo.get_by_email_for_update(email)
+
+        ahora = datetime.now(timezone.utc)
 
         error_credenciales = HTTPException(
             status_code=401,
@@ -101,6 +102,7 @@ class AuthServicio:
         )
 
         if usuario is None or not usuario.is_active:
+            self.user_repo.db.rollback()
             raise error_credenciales
 
         if usuario.locked_until is not None:
@@ -112,10 +114,12 @@ class AuthServicio:
                 )
 
             if locked_until > ahora:
+                self.user_repo.db.rollback()
                 raise error_credenciales
 
             usuario = self.user_repo.reset_failed_attempts(
-                usuario
+                usuario,
+                commit=False,
             )
 
         if not verify_password(
@@ -133,43 +137,53 @@ class AuthServicio:
             self.user_repo.increment_failed_attempts(
                 usuario,
                 locked_until=bloqueo,
+                commit=True,
             )
 
             raise error_credenciales
 
-        self.user_repo.reset_failed_attempts(usuario)
+        self.user_repo.reset_failed_attempts(
+            usuario,
+            commit=False,
+        )
 
         return usuario
+
     def login(self, datos: LoginRequest) -> tuple[TokenResponse, str]:
         if self.session_repo is None:
             raise RuntimeError(
                 "Repositorio de sesiones no configurado"
             )
 
-        usuario = self.autenticar(datos)
+        try:
+            usuario = self.autenticar(datos)
 
-        access_token = create_access_token(
-            user_id=usuario.id,
-            token_version=usuario.token_version,
-        )
+            access_token = create_access_token(
+                user_id=usuario.id,
+                token_version=usuario.token_version,
+            )
 
-        refresh_token = create_refresh_token()
+            refresh_token = create_refresh_token()
 
-        sesion = SessionUsuario(
-            user_id=usuario.id,
-            family_id=str(uuid4()),
-            refresh_token=hash_refresh_token(refresh_token),
-            expires_at=get_refresh_expiration(),
-            used_at=None,
-            is_revoked=False,
-        )
+            sesion = SessionUsuario(
+                user_id=usuario.id,
+                family_id=str(uuid4()),
+                refresh_token=hash_refresh_token(refresh_token),
+                expires_at=get_refresh_expiration(),
+                used_at=None,
+                is_revoked=False,
+            )
 
-        self.session_repo.create(sesion)
+            self.session_repo.create(sesion)
 
-        return (
-            TokenResponse(access_token=access_token),
-            refresh_token,
-        )
+            return (
+                TokenResponse(access_token=access_token),
+                refresh_token,
+            )
+
+        except Exception:
+            self.user_repo.db.rollback()
+            raise
 
     def refresh(
         self, refresh_token: str

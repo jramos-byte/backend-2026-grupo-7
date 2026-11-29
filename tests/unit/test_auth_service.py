@@ -18,6 +18,7 @@ def repo():
     repositorio = MagicMock()
 
     repositorio.get_by_email.return_value = None
+    repositorio.get_by_email_for_update.return_value = None
 
     repositorio.obtener_rol_por_nombre.return_value = Rol(
         id=3,
@@ -162,7 +163,7 @@ def usuario_login():
     )
 
 def test_login_credenciales_correctas(repo, usuario_login):
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -177,7 +178,7 @@ def test_login_credenciales_correctas(repo, usuario_login):
 
 
 def test_login_password_incorrecta(repo, usuario_login):
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -210,7 +211,7 @@ def test_login_usuario_inexistente(repo):
 
 def test_login_usuario_inactivo(repo, usuario_login):
     usuario_login.is_active = False
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -226,7 +227,7 @@ def test_login_usuario_inactivo(repo, usuario_login):
 
 
 def test_login_normaliza_correo(repo, usuario_login):
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -237,12 +238,12 @@ def test_login_normaliza_correo(repo, usuario_login):
         )
     )
 
-    repo.get_by_email.assert_called_once_with(
+    repo.get_by_email_for_update.assert_called_once_with(
         "test@example.com"
     )
 
 def test_login_incrementa_intentos_fallidos(repo, usuario_login):
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -257,14 +258,15 @@ def test_login_incrementa_intentos_fallidos(repo, usuario_login):
     assert exc.value.status_code == 401
 
     repo.increment_failed_attempts.assert_called_once_with(
-        usuario_login,
-        locked_until=None,
-    )
+    usuario_login,
+    locked_until=None,
+    commit=True,
+)
 
 
 def test_login_bloquea_al_quinto_intento(repo, usuario_login):
     usuario_login.failed_attempts = 4
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -292,7 +294,7 @@ def test_login_cuenta_bloqueada(repo, usuario_login):
         timezone.utc
     ) + timedelta(minutes=15)
 
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -312,7 +314,7 @@ def test_login_cuenta_bloqueada(repo, usuario_login):
 
 def test_login_exitoso_reinicia_intentos(repo, usuario_login):
     usuario_login.failed_attempts = 3
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
 
     servicio = AuthServicio(repo)
 
@@ -326,8 +328,9 @@ def test_login_exitoso_reinicia_intentos(repo, usuario_login):
     assert resultado.id == usuario_login.id
 
     repo.reset_failed_attempts.assert_called_once_with(
-        usuario_login
-    )
+    usuario_login,
+    commit=False,
+)
 
 def test_login_bloqueo_expirado(repo, usuario_login):
     usuario_login.failed_attempts = 5
@@ -335,9 +338,9 @@ def test_login_bloqueo_expirado(repo, usuario_login):
         timezone.utc
     ) - timedelta(minutes=1)
 
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
 
-    def resetear(usuario):
+    def resetear(usuario, commit=True):
         usuario.failed_attempts = 0
         usuario.locked_until = None
         return usuario
@@ -366,9 +369,9 @@ def test_login_bloqueo_expirado_password_incorrecta(
         timezone.utc
     ) - timedelta(minutes=1)
 
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
 
-    def resetear(usuario):
+    def resetear(usuario, commit=True):
         usuario.failed_attempts = 0
         usuario.locked_until = None
         return usuario
@@ -388,12 +391,13 @@ def test_login_bloqueo_expirado_password_incorrecta(
     assert exc.value.status_code == 401
 
     repo.increment_failed_attempts.assert_called_once_with(
-        usuario_login,
-        locked_until=None,
-    )
+    usuario_login,
+    locked_until=None,
+    commit=True,
+)
 
 def test_login_genera_access_token(repo, usuario_login):
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
     session_repo = MagicMock()
 
     servicio = AuthServicio(repo, session_repo)
@@ -414,7 +418,7 @@ def test_login_genera_access_token(repo, usuario_login):
 
 
 def test_login_persiste_refresh_hasheado(repo, usuario_login):
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
     session_repo = MagicMock()
 
     servicio = AuthServicio(repo, session_repo)
@@ -437,7 +441,7 @@ def test_login_persiste_refresh_hasheado(repo, usuario_login):
 
 
 def test_login_crea_sesion_valida(repo, usuario_login):
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
     session_repo = MagicMock()
 
     servicio = AuthServicio(repo, session_repo)
@@ -458,7 +462,7 @@ def test_login_crea_sesion_valida(repo, usuario_login):
 
 
 def test_login_incorrecto_no_crea_sesion(repo, usuario_login):
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
     session_repo = MagicMock()
 
     servicio = AuthServicio(repo, session_repo)
@@ -477,7 +481,7 @@ def test_login_incorrecto_no_crea_sesion(repo, usuario_login):
 
 
 def test_login_genera_familias_distintas(repo, usuario_login):
-    repo.get_by_email.return_value = usuario_login
+    repo.get_by_email_for_update.return_value = usuario_login
     session_repo = MagicMock()
 
     servicio = AuthServicio(repo, session_repo)

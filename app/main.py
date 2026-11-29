@@ -12,6 +12,7 @@ from presentation.routers.students import router as students_router
 from fastapi.middleware.cors import CORSMiddleware
 from presentation.security.csrf import ALLOWED_ORIGINS
 from presentation.routers.auth import router as auth_router
+from presentation.routers.password_reset import router as password_reset_router
 
 app = FastAPI(
     title="API Clínica Veterinaria",
@@ -95,3 +96,4 @@ app.include_router(owners_router, prefix="/api/v1")
 app.include_router(pets_router, prefix="/api/v1")
 app.include_router(consultations_router, prefix="/api/v1")
 app.include_router(auth_router)
+app.include_router(password_reset_router)

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy.orm import Session
-from infrastructure.models.models import RecuperacionContrasena, SessionUsuario
+from infrastructure.models.models import SessionUsuario, Usuario
 from sqlalchemy import select
 
 
@@ -46,40 +46,48 @@ class SessionRepository:
         ).update({"is_revoked": True})
         self.db.commit()
 
-    def create_recovery_token(self, recovery: RecuperacionContrasena) -> RecuperacionContrasena:
-        self.db.add(recovery)
-        self.db.commit()
-        self.db.refresh(recovery)
-        return recovery
-
-    def get_valid_recovery_token(self, token: str) -> Optional[RecuperacionContrasena]:
-        return (
-            self.db.query(RecuperacionContrasena)
-            .filter(
-                RecuperacionContrasena.token == token,
-                RecuperacionContrasena.is_used == False,
-                RecuperacionContrasena.expires_at > datetime.now(timezone.utc),
-            )
-            .first()
-        )
-
-    def mark_recovery_token_used(self, recovery: RecuperacionContrasena) -> None:
-        recovery.is_used = True
-        self.db.commit()
-
     def get_by_refresh_token_for_update(
         self, token_hash: str
     ) -> Optional[SessionUsuario]:
-        consulta = (
+
+        consulta_usuario = select(
+            SessionUsuario.user_id
+        ).where(
+            SessionUsuario.refresh_token == token_hash
+        )
+
+        user_id = self.db.execute(
+            consulta_usuario
+        ).scalar_one_or_none()
+
+        if user_id is None:
+            return None
+
+        bloqueo_usuario = (
+            select(Usuario)
+            .where(Usuario.id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
+        usuario = self.db.execute(
+            bloqueo_usuario
+        ).scalar_one_or_none()
+
+        if usuario is None:
+            return None
+
+        consulta_sesion = (
             select(SessionUsuario)
             .where(
                 SessionUsuario.refresh_token == token_hash
             )
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
 
         return self.db.execute(
-            consulta
+            consulta_sesion
         ).scalar_one_or_none()
 
     def rotate(
