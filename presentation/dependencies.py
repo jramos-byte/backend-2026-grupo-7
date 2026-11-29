@@ -84,12 +84,23 @@ def get_current_user(
 ) -> Usuario:
 
     repo = UserRepository(db)
+
     usuario = repo.get_by_id(int(payload["sub"]))
 
     if usuario is None or not usuario.is_active:
         raise HTTPException(
             status_code=401,
             detail="Usuario no autorizado",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if (
+        type(payload.get("version")) is not int
+        or payload["version"] != usuario.token_version
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Token invalidado",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

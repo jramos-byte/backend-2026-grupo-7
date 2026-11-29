@@ -14,6 +14,7 @@ def usuario():
         email="test@example.com",
         full_name="Usuario de prueba",
         is_active=True,
+        token_version=0,
         role=Rol(id=3, name="estudiante"),
     )
 
@@ -28,7 +29,7 @@ def test_usuario_autenticado(repo, usuario):
     repo.get_by_id.return_value = usuario
 
     resultado = get_current_user(
-        payload={"sub": "1"},
+        payload={"sub": "1", "version": 0},
         db=MagicMock(),
     )
 
@@ -41,7 +42,7 @@ def test_usuario_inexistente(repo):
 
     with pytest.raises(HTTPException) as exc:
         get_current_user(
-            payload={"sub": "1"},
+            payload={"sub": "1", "version": 0},
             db=MagicMock(),
         )
 
@@ -54,7 +55,7 @@ def test_usuario_inactivo(repo, usuario):
 
     with pytest.raises(HTTPException) as exc:
         get_current_user(
-            payload={"sub": "1"},
+            payload={"sub": "1", "version": 0},
             db=MagicMock(),
         )
 
@@ -109,3 +110,40 @@ def test_multiples_roles_permitidos(usuario):
     resultado = verificar(usuario)
 
     assert resultado.id == usuario.id
+
+def test_token_version_valida(repo, usuario):
+    usuario.token_version = 2
+    repo.get_by_id.return_value = usuario
+
+    resultado = get_current_user(
+        payload={"sub": "1", "version": 2},
+        db=MagicMock(),
+    )
+
+    assert resultado.id == usuario.id
+
+
+def test_token_version_antigua(repo, usuario):
+    usuario.token_version = 2
+    repo.get_by_id.return_value = usuario
+
+    with pytest.raises(HTTPException) as exc:
+        get_current_user(
+            payload={"sub": "1", "version": 1},
+            db=MagicMock(),
+        )
+
+    assert exc.value.status_code == 401
+    assert exc.value.detail == "Token invalidado"
+
+
+def test_token_sin_version(repo, usuario):
+    repo.get_by_id.return_value = usuario
+
+    with pytest.raises(HTTPException) as exc:
+        get_current_user(
+            payload={"sub": "1"},
+            db=MagicMock(),
+        )
+
+    assert exc.value.status_code == 401
