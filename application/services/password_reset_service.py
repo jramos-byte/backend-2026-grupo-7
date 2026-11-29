@@ -32,7 +32,7 @@ class PasswordResetRepository(Protocol):
     def get_token(self, jti: str): ...
     def consume_token(self, jti: str, now: datetime) -> bool: ...
     def update_password(self, user_id: int, password_hash: str) -> None: ...
-    def revoke_all_sessions(self, user_id: int, now: datetime) -> None: ...
+    def revoke_all_sessions(self, user_id: int) -> None: ...
     def commit(self) -> None: ...
     def rollback(self) -> None: ...
 
@@ -65,7 +65,7 @@ class PasswordResetService:
 
         user = self.repo.get_user_by_email(correo)
         link = None
-        if user is not None and getattr(user, "activo", True):
+        if user is not None and user.is_active:
             now = self.clock()
             now_ts = int(now.replace(tzinfo=timezone.utc).timestamp())
             self.repo.invalidate_pending_tokens(user.id, now)  # solo el último enlace sirve
@@ -74,7 +74,7 @@ class PasswordResetService:
             self.repo.add_token(jti, user.id, now, expires_at)
             self.repo.commit()
             link = self.build_link(token)
-            self.email_sender.send_reset_link(user.correo, link)
+            self.email_sender.send_reset_link(user.email, link)
         return RequestResult(GENERIC_REQUEST_MESSAGE, link if self.expose_link else None)
 
     # -- Confirmación -----------------------------------------------------
@@ -94,7 +94,7 @@ class PasswordResetService:
                 or record.used_at is not None or record.expires_at <= now):
             raise InvalidResetToken()
         user = self.repo.get_user_by_id(claims.user_id)
-        if user is None or not getattr(user, "activo", True):
+        if user is None or not user.is_active:
             raise InvalidResetToken()
 
         # Se valida la política ANTES de consumir: una clave débil no quema el enlace.
@@ -112,7 +112,7 @@ class PasswordResetService:
                 raise InvalidResetToken()
             self.repo.update_password(user.id, new_hash)  # incrementa token_version en 1
             self.repo.invalidate_pending_tokens(user.id, now)   # otros permisos de recuperación
-            self.repo.revoke_all_sessions(user.id, now)          # refresh tokens
+            self.repo.revoke_all_sessions(user.id)               # is_revoked=True en todas sus sesiones
             # (los access JWT anteriores quedan inválidos por el token_version incrementado)
             self.repo.commit()
         except InvalidResetToken:

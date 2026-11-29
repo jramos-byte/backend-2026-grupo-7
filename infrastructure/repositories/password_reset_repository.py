@@ -1,10 +1,11 @@
-"""Repositorio SQLAlchemy de recuperación.
+"""Repositorio SQLAlchemy de recuperación (modelos definitivos de A).
 
-ASUNCIONES sobre modelos de A/B (ajustar nombres si difieren):
-  Usuario:       id, correo, password_hash, token_version, activo
-  SesionRefresh: usuario_id, revoked_at   (refresh tokens persistidos por B)
-Invalidación de ACCESS tokens: al cambiar la clave se incrementa Usuario.token_version
-en 1; B rechaza todo access JWT cuyo claim `version` no coincida con ese valor.
+  Usuario:        email, hashed_password, is_active, token_version
+  SessionUsuario: user_id, is_revoked
+
+Nota: PasswordResetToken (infrastructure/models/password_reset.py) es el modelo de C;
+A tiene RecuperacionContrasena. Hay que dejar UNO solo: todo acceso a esa tabla está en
+los métodos invalidate_pending_tokens / add_token / get_token / consume_token.
 """
 from datetime import datetime
 
@@ -12,15 +13,15 @@ from sqlalchemy import update, select
 from sqlalchemy.orm import Session
 
 from infrastructure.models.password_reset import PasswordResetToken
-from infrastructure.models.models import Usuario, SesionRefresh  # definidos por A/B
+from infrastructure.models.models import Usuario, SessionUsuario  # modelos de A
 
 
 class SqlAlchemyPasswordResetRepository:
     def __init__(self, db: Session):
         self.db = db
 
-    def get_user_by_email(self, correo: str):
-        return self.db.execute(select(Usuario).where(Usuario.correo == correo)).scalar_one_or_none()
+    def get_user_by_email(self, email: str):
+        return self.db.execute(select(Usuario).where(Usuario.email == email)).scalar_one_or_none()
 
     def get_user_by_id(self, user_id: int):
         return self.db.get(Usuario, user_id)
@@ -44,16 +45,18 @@ class SqlAlchemyPasswordResetRepository:
                               .values(used_at=now))
         return res.rowcount == 1
 
-    def update_password(self, user_id: int, password_hash: str) -> None:
-        # Incremento atómico en SQL (no lee-modifica-escribe en Python).
+    def update_password(self, user_id: int, hashed_password: str) -> None:
+        # token_version + 1 como expresión SQL (atómico, sin leer-modificar-escribir en Python).
         self.db.execute(update(Usuario).where(Usuario.id == user_id)
-                        .values(password_hash=password_hash, token_version=Usuario.token_version + 1))
+                        .values(hashed_password=hashed_password, token_version=Usuario.token_version + 1))
 
-    def revoke_all_sessions(self, user_id: int, now: datetime) -> None:
-        self.db.execute(update(SesionRefresh)
-                        .where(SesionRefresh.usuario_id == user_id, SesionRefresh.revoked_at.is_(None))
-                        .values(revoked_at=now))
+    def revoke_all_sessions(self, user_id: int) -> None:
+        self.db.execute(update(SessionUsuario)
+                        .where(SessionUsuario.user_id == user_id, SessionUsuario.is_revoked.is_(False))
+                        .values(is_revoked=True))
 
+    # La transacción la controla el servicio: consumo del token + nueva clave + token_version
+    # + sesiones revocadas se confirman con UN solo commit, o se revierten juntos.
     def commit(self) -> None:
         self.db.commit()
 
