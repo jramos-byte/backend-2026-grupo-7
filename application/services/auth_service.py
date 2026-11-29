@@ -241,3 +241,20 @@ class AuthServicio:
             TokenResponse(access_token=access_token),
             nuevo_refresh,
         )
+
+    def logout(self, refresh_token: str) -> None:
+        if self.session_repo is None:
+            raise RuntimeError(
+                "Repositorio de sesiones no configurado"
+            )
+
+        token_hash = hash_refresh_token(refresh_token)
+
+        sesion = self.session_repo.get_by_refresh_token_for_update(
+            token_hash
+        )
+
+        if sesion is None:
+            return
+
+        self.session_repo.revoke_family(sesion.family_id)

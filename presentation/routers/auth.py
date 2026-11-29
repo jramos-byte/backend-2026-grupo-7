@@ -16,6 +16,8 @@ from presentation.security.cookies import set_refresh_cookie
 from presentation.security.csrf import validate_origin
 from fastapi import Cookie, HTTPException
 from presentation.security.cookies import COOKIE_NAME
+from presentation.security.cookies import delete_refresh_cookie
+from presentation.schemas.dtos.auth import MensajeResponse
 
 router = APIRouter(
     prefix="/auth",
@@ -95,3 +97,28 @@ def refresh(
     response.headers["Cache-Control"] = "no-store"
 
     return tokens
+
+@router.post(
+    "/logout",
+    response_model=MensajeResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(validate_origin)],
+)
+def logout(
+    response: Response,
+    refresh_token: str | None = Cookie(
+        default=None,
+        alias=COOKIE_NAME,
+    ),
+    servicio: AuthServicio = Depends(get_auth_service),
+):
+    if refresh_token:
+        servicio.logout(refresh_token)
+
+    delete_refresh_cookie(response)
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return MensajeResponse(
+        mensaje="Sesion cerrada correctamente"
+    )
