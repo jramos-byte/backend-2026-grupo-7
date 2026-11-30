@@ -16,6 +16,11 @@ jobs:
       - name: Redeploy API Veterinaria en Kubero
         if: ${{ github.event.workflow_run.name == 'Build server image' }}
         run: |
-          curl -s -o /dev/null -w "Deploy status: %{http_code}\n" -X GET \
+          curl -fsS -o /dev/null -w "Deploy status: %{http_code}\n" -X GET \
             "https://kubero.inf.uct.cl/api/apps/grupo7backends3/production/api/restart" \
             -H "Authorization: Bearer ${{ secrets.KUBERO_TOKEN }}"
+
+      - name: Verify production health endpoint
+        run: |
+          sleep 15
+          curl -fsS "https://apibackends.inf.uct.cl/health"
