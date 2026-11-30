@@ -4,7 +4,8 @@ API REST para administrar estudiantes que atienden en una clínica veterinaria, 
 
 ## Modelo de datos
 
-```erDiagram
+```mermaid
+erDiagram
     DUENOS ||--o{ MASCOTAS : tiene
     MASCOTAS ||--o{ CONSULTAS : recibe
     ESTUDIANTES ||--o{ CONSULTAS : atiende
