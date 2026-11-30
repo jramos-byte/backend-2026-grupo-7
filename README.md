@@ -4,19 +4,23 @@ API REST para administrar estudiantes que atienden en una clínica veterinaria, 
 
 ## Modelo de datos
 
-```mermaid
-erDiagram
-    DUENO ||--o{ MASCOTA : tiene
-    MASCOTA ||--o{ CONSULTA : recibe
-    ESTUDIANTE ||--o{ CONSULTA : atiende
-    DUENO {
+```erDiagram
+    DUENOS ||--o{ MASCOTAS : tiene
+    MASCOTAS ||--o{ CONSULTAS : recibe
+    ESTUDIANTES ||--o{ CONSULTAS : atiende
+    ROL ||--o{ USUARIOS : asigna
+    USUARIOS ||--o{ SESIONES_DE_USUARIO : inicia
+    USUARIOS ||--o{ RECUPERACION_CONTRASENA : solicita
+
+    DUENOS {
         int id PK
         string rut UK
         string nombre_completo
         string telefono
         string direccion
     }
-    MASCOTA {
+
+    MASCOTAS {
         int id PK
         string nombre
         string especie
@@ -24,21 +28,56 @@ erDiagram
         float peso_kg
         int dueno_id FK
     }
-    ESTUDIANTE {
+
+    ESTUDIANTES {
         int id PK
         string rut UK
         string nombre_completo
         string correo UK
         int anio_ingreso
     }
-    CONSULTA {
+
+    CONSULTAS {
         int id PK
         datetime fecha_hora
         string motivo
         string diagnostico
-        enum estado
+        string estado
         int mascota_id FK
         int estudiante_id FK
+    }
+
+    ROL {
+        int id PK
+        string name UK
+        string description
+    }
+
+    USUARIOS {
+        int id PK
+        string email UK
+        string hashed_password
+        string full_name
+        boolean is_active
+        int role_id FK
+        datetime created_at
+    }
+
+    SESIONES_DE_USUARIO {
+        int id PK
+        int user_id FK
+        string refresh_token
+        datetime expires_at
+        boolean is_revoked
+        datetime created_at
+    }
+
+    RECUPERACION_CONTRASENA {
+        int id PK
+        int user_id FK
+        string token
+        datetime expires_at
+        boolean is_used
     }
 ```
 
