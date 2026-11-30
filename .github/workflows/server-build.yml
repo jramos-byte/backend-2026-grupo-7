@@ -13,6 +13,20 @@ on:
 jobs:
   test-and-lint:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: veterinaria_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d veterinaria_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v4
 
@@ -35,7 +49,7 @@ jobs:
 
       - name: Run full test suite with Pytest
         env:
-          DATABASE_URL: sqlite:///./test_ci.db
+          DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/veterinaria_test
           JWT_SECRET: ci-test-secret-key-not-for-production
           ACCESS_TOKEN_MINUTES: "15"
           REFRESH_TOKEN_DAYS: "7"
@@ -54,7 +68,9 @@ jobs:
           SMTP_USER: ""
           SMTP_PASSWORD: ""
           SMTP_FROM: ""
-        run: pytest -v --cov=app --cov-report=term-missing --cov-fail-under=85
+        run: |
+          alembic upgrade head
+          pytest -v --cov=app --cov=application --cov=domain --cov=infrastructure --cov=presentation --cov-report=term-missing --cov-fail-under=85
 
   build:
     needs: test-and-lint
