@@ -1,6 +1,6 @@
 """Unitarias aisladas (sin BD ni HTTP): repositorio falso en memoria."""
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import jwt
@@ -118,7 +118,8 @@ def test_clave_debil_no_consume_el_token():
 def test_token_no_sirve_para_otra_cuenta():
     svc, repo, _ = make()
     tok, jti, exp = rt.create_reset_token(2, int(time.time()))  # firmado válido, sub=2
-    repo.add_token(jti, 1, datetime.utcnow(), datetime.utcnow() + timedelta(minutes=5))  # registro es de la cuenta 1
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    repo.add_token(jti, 1, now, now + timedelta(minutes=5))  # registro es de la cuenta 1
     with pytest.raises(InvalidResetToken): svc.confirm_reset(tok, "nueva-clave-segura-1")
     assert repo.users[1].hashed_password == "old" and repo.users[2].hashed_password == "oldb"
 

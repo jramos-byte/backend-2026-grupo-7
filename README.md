@@ -125,13 +125,30 @@ Los errores usan la estructura `{"error":{"code":"...","message":"...","details"
 
 ## Pruebas
 
-Las pruebas de API usan SQLite en memoria, así que no requieren iniciar Docker:
+Instala las dependencias con `pip install -r requirements.txt`. La suite se divide en pruebas unitarias, integración y HTTP E2E:
 
 ```bash
-python -m pytest -v tests_manual
+python -m pytest -m unit -v
+python -m pytest -m integration -v
+python -m pytest -m "not e2e" --cov --cov-report=term-missing
+ruff check .
+ruff format --check tests/unit/test_business_rules.py tests/integration tests/e2e
 ```
 
-La suite comprueba CRUD, validación, relaciones, reglas de consultas, filtrado/orden/paginación y lectura de los datos persistidos entre solicitudes. Para comprobar persistencia tras reiniciar el proceso, iniciar la API contra PostgreSQL, crear un registro, reiniciar Uvicorn y volver a consultar el mismo ID.
+Las pruebas de integración crean una SQLite temporal, aplican todas las migraciones Alembic y verifican registro, autenticación, rotación y reutilización de refresh, permisos y recuperación de contraseña. Las pruebas E2E llaman por HTTP a una instancia levantada y pueden modificar sus datos; ejecútalas solo con una base desechable y tras configurar `E2E_API_URL`, `E2E_ALLOW_MUTATION=1`, `E2E_ADMIN_EMAIL` y `E2E_ADMIN_PASSWORD`. El servidor E2E debe permitir el origen de `E2E_API_URL` y usar `RESET_DELIVERY=json`.
+
+```bash
+# El servidor debe estar activo y apuntar a una base de datos desechable.
+# PowerShell:
+$env:E2E_API_URL = "http://127.0.0.1:8000"
+$env:E2E_ALLOW_MUTATION = "1"
+$env:E2E_ADMIN_EMAIL = "admin@example.com"
+$env:E2E_ADMIN_PASSWORD = "<contraseña del admin E2E>"
+$env:RESET_DELIVERY = "json"
+python -m pytest -m e2e -v
+```
+
+La suite local no necesita Docker. El reporte de cobertura está configurado para fallar si la cobertura de las capas de aplicación es inferior al 85%; el entorno E2E no forma parte del comando local de cobertura. Más detalles: [`docs/testing.md`](docs/testing.md).
 
 ## Migraciones
 

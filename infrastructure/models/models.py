@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 import enum
 from sqlalchemy import Boolean, Column, DateTime, Enum, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
-from infrastructure.models.password_reset import PasswordResetToken
+from infrastructure.models.password_reset import PasswordResetToken  # noqa: F401
 from infrastructure.database import Base
 
 
