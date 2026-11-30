@@ -5,7 +5,8 @@ from sqlalchemy.orm import sessionmaker
 
 from app.main import app
 from infrastructure.database import Base
-from presentation.dependencies import get_db
+from presentation.dependencies import get_db, get_current_user
+from infrastructure.models.models import Usuario, Rol
 
 
 def create_owner(client):
@@ -98,26 +99,49 @@ def test_crud_de_estudiante_dueno_y_consulta(client):
     assert client.delete(f"/api/v1/owners/{owner['id']}").status_code == 204
     assert client.delete(f"/api/v1/students/{student['id']}").status_code == 204
 
-
 def test_registros_persisten_al_reiniciar_cliente(tmp_path):
-    engine = create_engine(f"sqlite:///{tmp_path / 'persistencia.db'}", connect_args={"check_same_thread": False})
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'persistencia.db'}",
+        connect_args={"check_same_thread": False},
+    )
+
     Base.metadata.create_all(bind=engine)
-    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    SessionLocal = sessionmaker(
+        autocommit=False,
+        autoflush=False,
+        bind=engine,
+    )
 
     def override_get_db():
         with SessionLocal() as db:
             yield db
 
+    def override_current_user():
+        return Usuario(
+            id=1,
+            email="admin@example.com",
+            full_name="Administrador de pruebas",
+            is_active=True,
+            role=Rol(id=1, name="admin"),
+        )
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = override_current_user
+
     try:
         with TestClient(app) as first_client:
             owner = create_owner(first_client)
             pet = create_pet(first_client, owner["id"]).json()
-        # Un segundo cliente representa el reinicio del servidor: abre nuevas sesiones y consulta la misma BD.
+
         with TestClient(app) as restarted_client:
-            response = restarted_client.get(f"/api/v1/pets/{pet['id']}")
+            response = restarted_client.get(
+                f"/api/v1/pets/{pet['id']}"
+            )
+
             assert response.status_code == 200
             assert response.json()["nombre"] == "Rex"
+
     finally:
         app.dependency_overrides.clear()
         Base.metadata.drop_all(bind=engine)

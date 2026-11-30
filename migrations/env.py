@@ -3,29 +3,27 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 from alembic import context
-
-# Importar tu configuración y modelos
 from infrastructure.database import Base, DATABASE_URL
 from infrastructure.models.models import (
     Consulta,
     Dueno,
     Estudiante,
     Mascota,
-    RecuperacionContrasena,
     Rol,
     SessionUsuario,
     Usuario,
 )
+from infrastructure.models.password_reset import PasswordResetToken
 
 config = context.config
 
-# Sobrescribir la URL de alembic.ini con la de tu proyecto
+
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Asignar los metadatos de tus modelos
+
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

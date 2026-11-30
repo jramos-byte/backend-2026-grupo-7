@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 import enum
 from sqlalchemy import Boolean, Column, DateTime, Enum, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
-
+from infrastructure.models.password_reset import PasswordResetToken
 from infrastructure.database import Base
 
 
@@ -79,7 +79,11 @@ class Usuario(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     role = relationship("Rol", back_populates="usuarios")
     sessions = relationship("SessionUsuario", back_populates="usuario", cascade="all, delete-orphan")
-    recovery_tokens = relationship("RecuperacionContrasena", back_populates="usuario", cascade="all, delete-orphan")
+    recovery_tokens = relationship(
+    "PasswordResetToken",
+    back_populates="usuario",
+    cascade="all, delete-orphan",
+)
 
 
 class SessionUsuario(Base):
@@ -93,13 +97,3 @@ class SessionUsuario(Base):
     is_revoked = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     usuario = relationship("Usuario", back_populates="sessions")
-
-
-class RecuperacionContrasena(Base):
-    __tablename__ = "recuperacion_contrasena"
-    id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
-    token = Column(String(500), unique=True, index=True, nullable=False)
-    expires_at = Column(DateTime(timezone=True), nullable=False)
-    is_used = Column(Boolean, default=False)
-    usuario = relationship("Usuario", back_populates="recovery_tokens")
