@@ -4,8 +4,8 @@
 
 | Método y ruta | Descripción | Respuestas |
 |---|---|---|
-| `POST /api/v1/auth/password-reset/request` | Solicita un enlace. Cuerpo: `{"correo": "..."}` | `202` siempre con el mismo mensaje, exista o no la cuenta; `429` si se supera el límite; `422` si el correo no es válido |
-| `POST /api/v1/auth/password-reset/confirm` | Restablece la clave. Cuerpo: `{"token": "...", "nueva_password": "..."}` | `200` éxito; `400` token inválido, vencido, usado o clave que no cumple la política; `429` límite de intentos |
+| `POST /auth/password-reset/request` | Solicita un enlace. Cuerpo: `{"correo": "..."}` | `202` siempre con el mismo mensaje, exista o no la cuenta; `429` si se supera el límite; `422` si el correo no es válido |
+| `POST /auth/password-reset/confirm` | Restablece la clave. Cuerpo: `{"token": "...", "nueva_password": "..."}` | `200` éxito; `400` token inválido, vencido, usado o clave que no cumple la política; `429` límite de intentos |
 
 ## Cómo funciona el token
 
@@ -61,7 +61,7 @@ Ventana deslizante en memoria: máximo 5 intentos cada 15 minutos por correo y p
 Pensada para PowerShell, con la API levantada con `RESET_DELIVERY=json` y una cuenta ya creada con el registro de B (ver la ruta exacta en `/docs`).
 
 ```powershell
-$base = "http://localhost:8000/api/v1"
+$base = "http://localhost:8000"
 
 # 1) Solicitar el enlace (la respuesta trae reset_link solo en modo json)
 $r = Invoke-RestMethod -Method Post "$base/auth/password-reset/request" `
