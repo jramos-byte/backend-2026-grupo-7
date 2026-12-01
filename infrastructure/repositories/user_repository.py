@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import Optional
 from sqlalchemy.orm import Session
-from infrastructure.models.models import Usuario
+from infrastructure.models.models import Usuario, Rol
+from sqlalchemy import select
 
 
 class UserRepository:
@@ -28,20 +29,40 @@ class UserRepository:
         return user
 
     def increment_failed_attempts(
-        self, user: Usuario, locked_until: Optional[datetime] = None
+        self,
+        user: Usuario,
+        locked_until: Optional[datetime] = None,
+        commit: bool = True,
     ) -> Usuario:
+
         user.failed_attempts += 1
+
         if locked_until is not None:
             user.locked_until = locked_until
-        self.db.commit()
-        self.db.refresh(user)
+
+        if commit:
+            self.db.commit()
+            self.db.refresh(user)
+        else:
+            self.db.flush()
+
         return user
 
-    def reset_failed_attempts(self, user: Usuario) -> Usuario:
+    def reset_failed_attempts(
+        self,
+        user: Usuario,
+        commit: bool = True,
+    ) -> Usuario:
+
         user.failed_attempts = 0
         user.locked_until = None
-        self.db.commit()
-        self.db.refresh(user)
+
+        if commit:
+            self.db.commit()
+            self.db.refresh(user)
+        else:
+            self.db.flush()
+
         return user
 
     def increment_token_version(self, user: Usuario) -> Usuario:
@@ -49,3 +70,38 @@ class UserRepository:
         self.db.commit()
         self.db.refresh(user)
         return user
+    
+    def obtener_rol_por_nombre(self, name: str) -> Rol | None:
+        return (
+            self.db.query(Rol)
+            .filter(Rol.name == name)
+            .first()
+        )
+
+    def get_by_email_for_update(
+        self, email: str
+    ) -> Optional[Usuario]:
+        consulta = (
+            select(Usuario)
+            .where(Usuario.email == email)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
+        return self.db.execute(
+            consulta
+        ).scalar_one_or_none()
+
+    def get_by_id_for_update(
+        self, user_id: int
+    ) -> Optional[Usuario]:
+        consulta = (
+            select(Usuario)
+            .where(Usuario.id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
+        return self.db.execute(
+            consulta
+        ).scalar_one_or_none()
