@@ -73,7 +73,13 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     return JSONResponse(
         status_code=exc.status_code,
         headers=exc.headers,
-        content={"error": {"code": messages.get(exc.status_code, "HTTP_ERROR"), "message": str(exc.detail), "details": None}},
+        content={
+            "error": {
+                "code": messages.get(exc.status_code, "HTTP_ERROR"),
+                "message": str(exc.detail),
+                "details": None,
+            }
+        },
     )
 
 
@@ -81,7 +87,13 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 async def integrity_exception_handler(request: Request, exc: IntegrityError):
     return JSONResponse(
         status_code=409,
-        content={"error": {"code": "INTEGRITY_CONFLICT", "message": "El registro entra en conflicto con datos existentes o relaciones requeridas.", "details": None}},
+        content={
+            "error": {
+                "code": "INTEGRITY_CONFLICT",
+                "message": "El registro entra en conflicto con datos existentes o relaciones requeridas.",
+                "details": None,
+            }
+        },
     )
 
 

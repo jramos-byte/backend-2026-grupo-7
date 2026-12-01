@@ -1,5 +1,6 @@
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
+
 class RegistroRequest(BaseModel):
     model_config = ConfigDict(
         extra="forbid",

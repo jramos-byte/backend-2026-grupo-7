@@ -7,6 +7,7 @@ from presentation.dependencies import (
     require_roles,
 )
 
+
 @pytest.fixture
 def usuario():
     return Usuario(
@@ -110,6 +111,7 @@ def test_multiples_roles_permitidos(usuario):
     resultado = verificar(usuario)
 
     assert resultado.id == usuario.id
+
 
 def test_token_version_valida(repo, usuario):
     usuario.token_version = 2

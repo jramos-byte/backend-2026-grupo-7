@@ -13,6 +13,7 @@ from infrastructure.models.models import SessionUsuario
 from infrastructure.security.jwt import verify_access_token
 from infrastructure.security.refresh import hash_refresh_token
 
+
 @pytest.fixture
 def repo():
     repositorio = MagicMock()
@@ -32,6 +33,7 @@ def repo():
     repositorio.create.side_effect = create
 
     return repositorio
+
 
 @pytest.fixture
 def datos():
@@ -81,9 +83,7 @@ def test_registro_asigna_rol_estudiante(repo, datos):
 
     assert usuario.role_id == 3
 
-    repo.obtener_rol_por_nombre.assert_called_once_with(
-        "estudiante"
-    )
+    repo.obtener_rol_por_nombre.assert_called_once_with("estudiante")
 
 
 def test_registro_correo_duplicado(repo, datos):
@@ -131,9 +131,7 @@ def test_registro_normaliza_correo(repo, datos):
 
     assert resultado.email == "test@example.com"
 
-    repo.get_by_email.assert_called_once_with(
-        "test@example.com"
-    )
+    repo.get_by_email.assert_called_once_with("test@example.com")
 
 
 def test_registro_nombre_solo_espacios(repo, datos):
@@ -148,6 +146,7 @@ def test_registro_nombre_solo_espacios(repo, datos):
 
     repo.create.assert_not_called()
 
+
 @pytest.fixture
 def usuario_login():
     return Usuario(
@@ -161,6 +160,7 @@ def usuario_login():
         failed_attempts=0,
         locked_until=None,
     )
+
 
 def test_login_credenciales_correctas(repo, usuario_login):
     repo.get_by_email_for_update.return_value = usuario_login
@@ -238,9 +238,8 @@ def test_login_normaliza_correo(repo, usuario_login):
         )
     )
 
-    repo.get_by_email_for_update.assert_called_once_with(
-        "test@example.com"
-    )
+    repo.get_by_email_for_update.assert_called_once_with("test@example.com")
+
 
 def test_login_incrementa_intentos_fallidos(repo, usuario_login):
     repo.get_by_email_for_update.return_value = usuario_login
@@ -258,10 +257,10 @@ def test_login_incrementa_intentos_fallidos(repo, usuario_login):
     assert exc.value.status_code == 401
 
     repo.increment_failed_attempts.assert_called_once_with(
-    usuario_login,
-    locked_until=None,
-    commit=True,
-)
+        usuario_login,
+        locked_until=None,
+        commit=True,
+    )
 
 
 def test_login_bloquea_al_quinto_intento(repo, usuario_login):
@@ -280,9 +279,7 @@ def test_login_bloquea_al_quinto_intento(repo, usuario_login):
 
     assert exc.value.status_code == 401
 
-    bloqueo = repo.increment_failed_attempts.call_args.kwargs[
-        "locked_until"
-    ]
+    bloqueo = repo.increment_failed_attempts.call_args.kwargs["locked_until"]
 
     assert bloqueo is not None
     assert bloqueo > datetime.now(timezone.utc)
@@ -290,9 +287,7 @@ def test_login_bloquea_al_quinto_intento(repo, usuario_login):
 
 def test_login_cuenta_bloqueada(repo, usuario_login):
     usuario_login.failed_attempts = 5
-    usuario_login.locked_until = datetime.now(
-        timezone.utc
-    ) + timedelta(minutes=15)
+    usuario_login.locked_until = datetime.now(timezone.utc) + timedelta(minutes=15)
 
     repo.get_by_email_for_update.return_value = usuario_login
 
@@ -328,15 +323,14 @@ def test_login_exitoso_reinicia_intentos(repo, usuario_login):
     assert resultado.id == usuario_login.id
 
     repo.reset_failed_attempts.assert_called_once_with(
-    usuario_login,
-    commit=False,
-)
+        usuario_login,
+        commit=False,
+    )
+
 
 def test_login_bloqueo_expirado(repo, usuario_login):
     usuario_login.failed_attempts = 5
-    usuario_login.locked_until = datetime.now(
-        timezone.utc
-    ) - timedelta(minutes=1)
+    usuario_login.locked_until = datetime.now(timezone.utc) - timedelta(minutes=1)
 
     repo.get_by_email_for_update.return_value = usuario_login
 
@@ -361,13 +355,9 @@ def test_login_bloqueo_expirado(repo, usuario_login):
     assert resultado.locked_until is None
 
 
-def test_login_bloqueo_expirado_password_incorrecta(
-    repo, usuario_login
-):
+def test_login_bloqueo_expirado_password_incorrecta(repo, usuario_login):
     usuario_login.failed_attempts = 5
-    usuario_login.locked_until = datetime.now(
-        timezone.utc
-    ) - timedelta(minutes=1)
+    usuario_login.locked_until = datetime.now(timezone.utc) - timedelta(minutes=1)
 
     repo.get_by_email_for_update.return_value = usuario_login
 
@@ -391,10 +381,11 @@ def test_login_bloqueo_expirado_password_incorrecta(
     assert exc.value.status_code == 401
 
     repo.increment_failed_attempts.assert_called_once_with(
-    usuario_login,
-    locked_until=None,
-    commit=True,
-)
+        usuario_login,
+        locked_until=None,
+        commit=True,
+    )
+
 
 def test_login_genera_access_token(repo, usuario_login):
     repo.get_by_email_for_update.return_value = usuario_login

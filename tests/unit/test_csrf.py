@@ -2,6 +2,7 @@ import pytest
 from fastapi import Request, HTTPException
 from presentation.security import csrf
 
+
 @pytest.fixture
 def allowed_origins(monkeypatch):
     monkeypatch.setattr(
@@ -15,14 +16,14 @@ def crear_request(origin=None):
     headers = []
 
     if origin is not None:
-        headers.append(
-            (b"origin", origin.encode())
-        )
+        headers.append((b"origin", origin.encode()))
 
-    return Request({
-        "type": "http",
-        "headers": headers,
-    })
+    return Request(
+        {
+            "type": "http",
+            "headers": headers,
+        }
+    )
 
 
 def test_origen_permitido(allowed_origins):

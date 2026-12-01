@@ -37,9 +37,7 @@ def headers():
     return {"Origin": ALLOWED_ORIGINS[0]}
 
 
-def test_login_devuelve_access_token(
-    client, servicio, datos, headers
-):
+def test_login_devuelve_access_token(client, servicio, datos, headers):
     servicio.login.return_value = (
         TokenResponse(access_token="access_de_prueba"),
         "refresh_de_prueba",
@@ -57,9 +55,7 @@ def test_login_devuelve_access_token(
     assert "refresh_token" not in response.json()
 
 
-def test_login_entrega_cookie_httponly(
-    client, servicio, datos, headers
-):
+def test_login_entrega_cookie_httponly(client, servicio, datos, headers):
     servicio.login.return_value = (
         TokenResponse(access_token="access_de_prueba"),
         "refresh_de_prueba",
@@ -79,9 +75,7 @@ def test_login_entrega_cookie_httponly(
     assert "Path=/auth" in cookie
 
 
-def test_login_no_permite_cache(
-    client, servicio, datos, headers
-):
+def test_login_no_permite_cache(client, servicio, datos, headers):
     servicio.login.return_value = (
         TokenResponse(access_token="access_de_prueba"),
         "refresh_de_prueba",
@@ -96,9 +90,7 @@ def test_login_no_permite_cache(
     assert response.headers["Cache-Control"] == "no-store"
 
 
-def test_login_rechaza_origen_no_autorizado(
-    client, servicio, datos
-):
+def test_login_rechaza_origen_no_autorizado(client, servicio, datos):
     response = client.post(
         "/auth/login",
         json=datos,
@@ -109,9 +101,7 @@ def test_login_rechaza_origen_no_autorizado(
     servicio.login.assert_not_called()
 
 
-def test_login_rechaza_solicitud_sin_origen(
-    client, servicio, datos
-):
+def test_login_rechaza_solicitud_sin_origen(client, servicio, datos):
     response = client.post(
         "/auth/login",
         json=datos,
@@ -121,9 +111,7 @@ def test_login_rechaza_solicitud_sin_origen(
     servicio.login.assert_not_called()
 
 
-def test_login_incorrecto_no_entrega_cookie(
-    client, servicio, datos, headers
-):
+def test_login_incorrecto_no_entrega_cookie(client, servicio, datos, headers):
     servicio.login.side_effect = HTTPException(
         status_code=401,
         detail="Credenciales invalidas",

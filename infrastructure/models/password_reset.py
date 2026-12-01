@@ -2,6 +2,7 @@ from sqlalchemy import Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 from infrastructure.database import Base
 
+
 class PasswordResetToken(Base):
     __tablename__ = "password_reset_tokens"
 

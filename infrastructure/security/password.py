@@ -5,7 +5,6 @@ from argon2.exceptions import (
     InvalidHashError,
 )
 
-
 MIN_PASSWORD_LENGTH = 12
 MAX_PASSWORD_LENGTH = 128
 
@@ -26,14 +25,10 @@ hasher = PasswordHasher(
 
 def validar_password(password: str) -> None:
     if not isinstance(password, str) or len(password) < MIN_PASSWORD_LENGTH:
-        raise PasswordPolicyError(
-            "La contraseña debe tener al menos 12 caracteres."
-        )
+        raise PasswordPolicyError("La contraseña debe tener al menos 12 caracteres.")
 
     if len(password) > MAX_PASSWORD_LENGTH:
-        raise PasswordPolicyError(
-            "La contraseña no puede superar los 128 caracteres."
-        )
+        raise PasswordPolicyError("La contraseña no puede superar los 128 caracteres.")
 
 
 def validate_password(password: str) -> None:

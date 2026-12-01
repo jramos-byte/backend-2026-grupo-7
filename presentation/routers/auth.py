@@ -36,6 +36,7 @@ def registrar(
 ):
     return servicio.registrar(datos)
 
+
 @router.get(
     "/me",
     response_model=UsuarioResponse,
@@ -50,6 +51,7 @@ def obtener_usuario_actual(
         rol=usuario.role.name,
         is_active=usuario.is_active,
     )
+
 
 @router.post(
     "/login",
@@ -69,6 +71,7 @@ def login(
     response.headers["Cache-Control"] = "no-store"
 
     return tokens
+
 
 @router.post(
     "/refresh",
@@ -98,6 +101,7 @@ def refresh(
 
     return tokens
 
+
 @router.post(
     "/logout",
     response_model=MensajeResponse,
@@ -119,6 +123,4 @@ def logout(
 
     response.headers["Cache-Control"] = "no-store"
 
-    return MensajeResponse(
-        mensaje="Sesion cerrada correctamente"
-    )
+    return MensajeResponse(mensaje="Sesion cerrada correctamente")

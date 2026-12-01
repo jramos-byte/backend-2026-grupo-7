@@ -21,9 +21,7 @@ def test_logout_revoca_familia():
 
     servicio.logout("refresh-original")
 
-    session_repo.revoke_family.assert_called_once_with(
-        "familia-prueba"
-    )
+    session_repo.revoke_family.assert_called_once_with("familia-prueba")
 
 
 def test_logout_busca_por_hash():
@@ -71,6 +69,4 @@ def test_logout_sesion_ya_revocada():
 
     servicio.logout("refresh-original")
 
-    session_repo.revoke_family.assert_called_once_with(
-        "familia-prueba"
-    )
+    session_repo.revoke_family.assert_called_once_with("familia-prueba")

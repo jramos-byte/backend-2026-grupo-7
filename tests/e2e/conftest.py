@@ -34,5 +34,7 @@ def admin_headers(api_client, origin):
         headers={"Origin": origin},
         json={"email": email, "password": password},
     )
-    assert response.status_code == 200, "No fue posible autenticar la cuenta E2E administradora"
+    assert (
+        response.status_code == 200
+    ), "No fue posible autenticar la cuenta E2E administradora"
     return {"Authorization": f"Bearer {response.json()['access_token']}"}

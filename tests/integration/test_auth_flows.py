@@ -76,7 +76,9 @@ def test_login_y_endpoint_me_rechazan_credenciales_incorrectas(registered_user):
     assert client.get("/auth/me").status_code == 401
 
 
-def test_refresh_rotado_si_se_reutiliza_revoca_toda_la_familia(registered_user, migrated_client):
+def test_refresh_rotado_si_se_reutiliza_revoca_toda_la_familia(
+    registered_user, migrated_client
+):
     client, user = registered_user
     _client, engine = migrated_client
     login = client.post(
@@ -99,7 +101,9 @@ def test_refresh_rotado_si_se_reutiliza_revoca_toda_la_familia(registered_user, 
     assert replay.status_code == 401
     with sessionmaker(bind=engine)() as session:
         sessions = (
-            session.execute(select(SessionUsuario).where(SessionUsuario.user_id == user["id"]))
+            session.execute(
+                select(SessionUsuario).where(SessionUsuario.user_id == user["id"])
+            )
             .scalars()
             .all()
         )
@@ -146,7 +150,9 @@ def test_recuperacion_cambia_password_es_de_un_solo_uso_e_invalida_sesiones(
     old_refresh = client.cookies.get("refresh_token")
 
     monkeypatch.setenv("RESET_DELIVERY", "json")
-    requested = client.post("/auth/password-reset/request", json={"correo": user["email"]})
+    requested = client.post(
+        "/auth/password-reset/request", json={"correo": user["email"]}
+    )
     assert requested.status_code == 202
     assert requested.json()["reset_link"]
     reset_token = requested.json()["reset_link"].split("token=", 1)[1]
@@ -156,7 +162,9 @@ def test_recuperacion_cambia_password_es_de_un_solo_uso_e_invalida_sesiones(
     assert confirmed.status_code == 200
     assert client.post("/auth/password-reset/confirm", json=payload).status_code == 400
     assert (
-        client.get("/auth/me", headers={"Authorization": f"Bearer {access_token}"}).status_code
+        client.get(
+            "/auth/me", headers={"Authorization": f"Bearer {access_token}"}
+        ).status_code
         == 401
     )
     assert (

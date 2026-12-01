@@ -70,17 +70,11 @@ class UserRepository:
         self.db.commit()
         self.db.refresh(user)
         return user
-    
-    def obtener_rol_por_nombre(self, name: str) -> Rol | None:
-        return (
-            self.db.query(Rol)
-            .filter(Rol.name == name)
-            .first()
-        )
 
-    def get_by_email_for_update(
-        self, email: str
-    ) -> Optional[Usuario]:
+    def obtener_rol_por_nombre(self, name: str) -> Rol | None:
+        return self.db.query(Rol).filter(Rol.name == name).first()
+
+    def get_by_email_for_update(self, email: str) -> Optional[Usuario]:
         consulta = (
             select(Usuario)
             .where(Usuario.email == email)
@@ -88,13 +82,9 @@ class UserRepository:
             .execution_options(populate_existing=True)
         )
 
-        return self.db.execute(
-            consulta
-        ).scalar_one_or_none()
+        return self.db.execute(consulta).scalar_one_or_none()
 
-    def get_by_id_for_update(
-        self, user_id: int
-    ) -> Optional[Usuario]:
+    def get_by_id_for_update(self, user_id: int) -> Optional[Usuario]:
         consulta = (
             select(Usuario)
             .where(Usuario.id == user_id)
@@ -102,6 +92,4 @@ class UserRepository:
             .execution_options(populate_existing=True)
         )
 
-        return self.db.execute(
-            consulta
-        ).scalar_one_or_none()
+        return self.db.execute(consulta).scalar_one_or_none()

@@ -1,6 +1,7 @@
 from fastapi import Response
 from presentation.security import cookies
 
+
 def test_crear_refresh_cookie():
     response = Response()
 

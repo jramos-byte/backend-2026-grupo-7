@@ -62,7 +62,11 @@ jobs:
           RESET_MAX_ATTEMPTS: "5"
           RESET_WINDOW_SECONDS: "900"
           RESET_URL_BASE: http://localhost:8000/reset-password
-          RESET_DELIVERY: console
+          RESET_DELIVERY: json
+          E2E_API_URL: http://127.0.0.1:8000
+          E2E_ALLOW_MUTATION: "1"
+          E2E_ADMIN_EMAIL: admin@clinica.cl
+          E2E_ADMIN_PASSWORD: ci-admin-password
           SMTP_HOST: ""
           SMTP_PORT: "587"
           SMTP_USER: ""
@@ -70,6 +74,15 @@ jobs:
           SMTP_FROM: ""
         run: |
           alembic upgrade head
+          uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
           pytest -v --cov=app --cov=application --cov=domain --cov=infrastructure --cov=presentation --cov-report=term-missing --cov-fail-under=85
 
   build:

@@ -7,13 +7,9 @@ load_dotenv()
 
 COOKIE_NAME = "refresh_token"
 
-COOKIE_SECURE = (
-    os.getenv("COOKIE_SECURE", "true").lower() == "true"
-)
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() == "true"
 
-COOKIE_SAMESITE = os.getenv(
-    "COOKIE_SAMESITE", "lax"
-).lower()
+COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").lower()
 
 COOKIE_PATH = "/auth"
 
@@ -24,10 +20,7 @@ if COOKIE_SAMESITE == "none" and not COOKIE_SECURE:
     raise ValueError("SameSite none requiere cookies seguras")
 
 
-def set_refresh_cookie(
-    response: Response,
-    token: str
-) -> None:
+def set_refresh_cookie(response: Response, token: str) -> None:
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,

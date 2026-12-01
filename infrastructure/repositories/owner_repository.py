@@ -13,11 +13,15 @@ class OwnerRepo:
         self.db.refresh(owner)
         return owner
 
-    def lista_paginada(self, q: str | None, skip: int, limit: int) -> tuple[list[Dueno], int]:
+    def lista_paginada(
+        self, q: str | None, skip: int, limit: int
+    ) -> tuple[list[Dueno], int]:
         query = self.db.query(Dueno)
         if q:
             term = f"%{q}%"
-            query = query.filter(or_(Dueno.nombre_completo.ilike(term), Dueno.rut.ilike(term)))
+            query = query.filter(
+                or_(Dueno.nombre_completo.ilike(term), Dueno.rut.ilike(term))
+            )
         total = query.count()
         items = query.order_by(Dueno.id).offset(skip).limit(limit).all()
         return items, total

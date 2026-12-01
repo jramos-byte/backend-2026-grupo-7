@@ -25,10 +25,14 @@ class ConsultationServicio:
 
     def _validar_referencias(self, mascota_id: int, estudiante_id: int) -> None:
         if self.pet_repo.obtener_por_id(mascota_id) is None:
-            raise HTTPException(status_code=404, detail="Mascota asociada no encontrada")
+            raise HTTPException(
+                status_code=404, detail="Mascota asociada no encontrada"
+            )
         student = self.student_repo.obtener_por_id(estudiante_id)
         if student is None:
-            raise HTTPException(status_code=404, detail="Estudiante asociado no encontrado")
+            raise HTTPException(
+                status_code=404, detail="Estudiante asociado no encontrado"
+            )
         try:
             validate_student_entry_year(student.anio_ingreso)
         except BusinessRuleError as exc:
@@ -41,7 +45,8 @@ class ConsultationServicio:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         if payload.estado != EstadoConsulta.PENDIENTE:
             raise HTTPException(
-                status_code=400, detail="Una consulta nueva debe iniciar en estado PENDIENTE"
+                status_code=400,
+                detail="Una consulta nueva debe iniciar en estado PENDIENTE",
             )
         self._validar_referencias(payload.mascota_id, payload.estudiante_id)
         consultation = Consulta(**payload.model_dump())
@@ -75,10 +80,17 @@ class ConsultationServicio:
     ) -> Consulta:
         consultation = self.obtener_consultation(consultation_id)
         changes = payload.model_dump(exclude_unset=True)
-        for required_field in ("fecha_hora", "motivo", "estado", "mascota_id", "estudiante_id"):
+        for required_field in (
+            "fecha_hora",
+            "motivo",
+            "estado",
+            "mascota_id",
+            "estudiante_id",
+        ):
             if required_field in changes and changes[required_field] is None:
                 raise HTTPException(
-                    status_code=422, detail=f"El campo {required_field} no puede ser null"
+                    status_code=422,
+                    detail=f"El campo {required_field} no puede ser null",
                 )
         new_date = changes.get("fecha_hora")
         if new_date is not None:
