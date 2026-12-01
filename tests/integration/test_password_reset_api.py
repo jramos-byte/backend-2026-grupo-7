@@ -3,6 +3,7 @@
 Complementan la prueba de tests/integration/test_auth_flows.py comprobando directamente
 lo que queda guardado en la base de datos.
 """
+
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
@@ -41,7 +42,9 @@ def _user(engine, email):
 
 def _sessions(engine, user_id):
     with sessionmaker(bind=engine)() as db:
-        rows = db.execute(select(SessionUsuario).where(SessionUsuario.user_id == user_id))
+        rows = db.execute(
+            select(SessionUsuario).where(SessionUsuario.user_id == user_id)
+        )
         return [row.is_revoked for row in rows.scalars()]
 
 
