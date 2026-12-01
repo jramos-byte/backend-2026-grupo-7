@@ -1,5 +1,4 @@
 """Caso de uso: recuperación de contraseña. Sin dependencias de FastAPI ni SQLAlchemy."""
-import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Callable, Optional, Protocol
