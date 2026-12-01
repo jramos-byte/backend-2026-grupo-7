@@ -11,7 +11,7 @@ erDiagram
     ESTUDIANTES ||--o{ CONSULTAS : atiende
     ROL ||--o{ USUARIOS : asigna
     USUARIOS ||--o{ SESIONES_DE_USUARIO : inicia
-    USUARIOS ||--o{ RECUPERACION_CONTRASENA : solicita
+    USUARIOS ||--o{ PASSWORD_RESET_TOKENS : solicita
 
     DUENOS {
         int id PK
@@ -61,24 +61,30 @@ erDiagram
         string full_name
         boolean is_active
         int role_id FK
+        int token_version
+        int failed_attempts
+        datetime locked_until
         datetime created_at
     }
 
     SESIONES_DE_USUARIO {
         int id PK
         int user_id FK
-        string refresh_token
+        string family_id
+        string refresh_token UK
         datetime expires_at
+        datetime used_at
         boolean is_revoked
         datetime created_at
     }
 
-    RECUPERACION_CONTRASENA {
+    PASSWORD_RESET_TOKENS {
         int id PK
-        int user_id FK
-        string token
+        string jti UK
+        int usuario_id FK
+        datetime created_at
         datetime expires_at
-        boolean is_used
+        datetime used_at
     }
 ```
 
