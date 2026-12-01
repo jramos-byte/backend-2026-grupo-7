@@ -1,25 +1,43 @@
 # Informe de pruebas automatizadas
 
 **Fecha:** 30 de noviembre de 2026  
-**Alcance:** punto D, pruebas y calidad  
-**Versión de Python usada localmente:** 3.14.7
+**Alcance:** Pruebas automatizadas y calidad  
+**Entorno de verificación:** Windows, Python 3.10.11, Pytest 8.4.2 y PostgreSQL 15.
 
-## Resultado local
+## Resultados
 
 | Control | Resultado |
-|---|---:|
-| Suite local (`pytest -m "not e2e" --cov`) | 195 pasaron |
-| Cobertura total de las capas medidas | 88,90% |
-| Umbral mínimo configurado | 85% |
-| Ruff (`ruff check .`) | Correcto |
-| Formato de archivos nuevos de pruebas | Correcto |
+|---|---|
+| Suite local sin E2E | 195 pruebas aprobadas |
+| Pruebas E2E | 3 pruebas aprobadas |
+| Total de pruebas aprobadas | 198 |
+| Cobertura total | 89,07% |
+| Cobertura mínima exigida | 85% |
+| Ruff | Aprobado |
+| Git diff --check | Aprobado |
 
-La suite de integración aplica las tres migraciones Alembic sobre SQLite temporal y prueba persistencia de usuarios, credenciales, control de acceso, reutilización de refresh y recuperación de contraseña de un solo uso con revocación de sesión.
+## Pruebas de integración
+
+Se utilizaron bases SQLite temporales con las migraciones de Alembic aplicadas, verificando persistencia, autenticación, autorización, rotación de refresh tokens y recuperación de contraseña.
 
 ## Pruebas E2E
 
-Se agregaron tres escenarios HTTP: acceso y agendamiento completo; recuperación de contraseña de un solo uso; y permisos de la cuenta estudiante. No se ejecutaron en esta verificación porque el entorno no tenía configurada una URL de API E2E. `pytest -m e2e` las marca como omitidas hasta definir `E2E_API_URL` y habilitar explícitamente `E2E_ALLOW_MUTATION=1` contra una base desechable.
+Los tres escenarios se ejecutaron mediante solicitudes HTTP reales contra una instancia de FastAPI en el puerto 8001, conectada a una base PostgreSQL 15 desechable en el puerto 5434.
 
-## Alcance pendiente de CI
+- Acceso y agendamiento: registro, autenticación, creación y consulta de recursos, cierre de sesión y rechazo del refresh token revocado.
+- Recuperación de contraseña: uso único del token, cambio de contraseña, rechazo de la contraseña anterior e invalidación de access y refresh tokens anteriores.
+- Permisos: comprobación de respuestas 401, 403 y acceso autorizado.
 
-Los comandos y marcadores quedaron documentados para que el punto E los agregue al workflow de GitHub Actions. Este informe no afirma que exista ya una ejecución automática del pipeline.
+**Resultado:** 3 pruebas aprobadas en 3,35 segundos.
+
+## Cobertura
+
+La suite de 195 pruebas locales alcanzó una cobertura del 89,07%, incluyendo las ramas de ejecución y las capas app, application, domain, infrastructure y presentation, conforme a la configuración de cobertura del proyecto.
+
+Se generó adicionalmente un informe XML mediante pytest-cov.
+
+## Pendientes de CI/CD
+
+Queda pendiente reproducir los resultados mediante GitHub Actions, verificar Black y validar el despliegue definitivo.
+
+La adaptación de las pruebas de integración a PostgreSQL queda pendiente de coordinación con el equipo de CI/CD.
