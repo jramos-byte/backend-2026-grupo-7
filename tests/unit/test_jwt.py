@@ -35,9 +35,7 @@ def test_verify_access_token(jwt_module):
 
 
 def test_token_expirado(jwt_module):
-    payload = jwt_module.verify_access_token(
-        jwt_module.create_access_token(1)
-    )
+    payload = jwt_module.verify_access_token(jwt_module.create_access_token(1))
 
     payload["iat"] = 1
     payload["exp"] = 2
@@ -58,9 +56,7 @@ def test_token_invalido(jwt_module):
 
 
 def test_proposito_incorrecto(jwt_module):
-    payload = jwt_module.verify_access_token(
-        jwt_module.create_access_token(1)
-    )
+    payload = jwt_module.verify_access_token(jwt_module.create_access_token(1))
 
     payload["type"] = "reset"
 
@@ -75,9 +71,7 @@ def test_proposito_incorrecto(jwt_module):
 
 
 def test_firma_invalida(jwt_module):
-    payload = jwt_module.verify_access_token(
-        jwt_module.create_access_token(1)
-    )
+    payload = jwt_module.verify_access_token(jwt_module.create_access_token(1))
 
     token = jwt.encode(
         payload,

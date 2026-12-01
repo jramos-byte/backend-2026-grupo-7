@@ -26,7 +26,9 @@ class StudentServicio:
             raise HTTPException(status_code=404, detail="Estudiante no encontrado")
         return student
 
-    def actualizar_student(self, student_id: int, payload: EstudianteCreate) -> Estudiante:
+    def actualizar_student(
+        self, student_id: int, payload: EstudianteCreate
+    ) -> Estudiante:
         student = self.obtener_student(student_id)
         for key, value in payload.model_dump().items():
             setattr(student, key, value)

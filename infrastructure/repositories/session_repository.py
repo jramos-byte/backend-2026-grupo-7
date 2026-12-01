@@ -50,15 +50,11 @@ class SessionRepository:
         self, token_hash: str
     ) -> Optional[SessionUsuario]:
 
-        consulta_usuario = select(
-            SessionUsuario.user_id
-        ).where(
+        consulta_usuario = select(SessionUsuario.user_id).where(
             SessionUsuario.refresh_token == token_hash
         )
 
-        user_id = self.db.execute(
-            consulta_usuario
-        ).scalar_one_or_none()
+        user_id = self.db.execute(consulta_usuario).scalar_one_or_none()
 
         if user_id is None:
             return None
@@ -70,25 +66,19 @@ class SessionRepository:
             .execution_options(populate_existing=True)
         )
 
-        usuario = self.db.execute(
-            bloqueo_usuario
-        ).scalar_one_or_none()
+        usuario = self.db.execute(bloqueo_usuario).scalar_one_or_none()
 
         if usuario is None:
             return None
 
         consulta_sesion = (
             select(SessionUsuario)
-            .where(
-                SessionUsuario.refresh_token == token_hash
-            )
+            .where(SessionUsuario.refresh_token == token_hash)
             .with_for_update()
             .execution_options(populate_existing=True)
         )
 
-        return self.db.execute(
-            consulta_sesion
-        ).scalar_one_or_none()
+        return self.db.execute(consulta_sesion).scalar_one_or_none()
 
     def rotate(
         self,
@@ -96,9 +86,7 @@ class SessionRepository:
         new_session: SessionUsuario,
     ) -> SessionUsuario:
         try:
-            current_session.used_at = datetime.now(
-                timezone.utc
-            )
+            current_session.used_at = datetime.now(timezone.utc)
 
             self.db.add(new_session)
             self.db.commit()

@@ -17,7 +17,6 @@ from application.services.auth_service import AuthServicio
 from infrastructure.models.models import Usuario
 from infrastructure.repositories.session_repository import SessionRepository
 
-
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
@@ -66,9 +65,8 @@ def get_pet_service(db: Session = Depends(get_db)) -> PetServicio:
 def get_consultation_service(
     db: Session = Depends(get_db),
 ) -> ConsultationServicio:
-    return ConsultationServicio(
-        ConsultationRepo(db), PetRepo(db), StudentRepo(db)
-    )
+    return ConsultationServicio(ConsultationRepo(db), PetRepo(db), StudentRepo(db))
+
 
 def get_auth_service(
     db: Session = Depends(get_db),
@@ -77,6 +75,7 @@ def get_auth_service(
         UserRepository(db),
         SessionRepository(db),
     )
+
 
 def get_current_user(
     payload: dict = Depends(get_token_payload),
@@ -106,6 +105,7 @@ def get_current_user(
 
     return usuario
 
+
 def require_roles(*roles: str):
 
     def verificar_rol(
@@ -121,6 +121,7 @@ def require_roles(*roles: str):
         return usuario
 
     return verificar_rol
+
 
 require_read = require_roles(
     "admin",

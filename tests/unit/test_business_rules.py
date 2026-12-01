@@ -54,7 +54,11 @@ def test_repetir_estado_actual_es_valido():
 
 @pytest.mark.parametrize(
     ("current", "target"),
-    [("realizada", "pendiente"), ("cancelada", "realizada"), ("realizada", "cancelada")],
+    [
+        ("realizada", "pendiente"),
+        ("cancelada", "realizada"),
+        ("realizada", "cancelada"),
+    ],
 )
 def test_consulta_no_puede_retroceder_ni_cambiar_entre_estados_finales(current, target):
     with pytest.raises(BusinessRuleError, match="Transición"):

@@ -5,7 +5,6 @@ from infrastructure.security.password import (
     validar_password,
 )
 
-
 PASSWORD = "Veterinaria123"
 
 
@@ -42,6 +41,7 @@ def test_salt_aleatorio():
     hash2 = hash_password(PASSWORD)
 
     assert hash1 != hash2
+
 
 def test_password_longitud_maxima():
     assert validar_password("a" * 128) is None

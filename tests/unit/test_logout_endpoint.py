@@ -34,13 +34,9 @@ def test_logout_exitoso(client, servicio, headers):
 
     assert response.status_code == 200
 
-    assert response.json()["mensaje"] == (
-        "Sesion cerrada correctamente"
-    )
+    assert response.json()["mensaje"] == ("Sesion cerrada correctamente")
 
-    servicio.logout.assert_called_once_with(
-        "refresh-original"
-    )
+    servicio.logout.assert_called_once_with("refresh-original")
 
 
 def test_logout_elimina_cookie(client, headers):

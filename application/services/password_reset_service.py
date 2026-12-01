@@ -1,10 +1,13 @@
 """Caso de uso: recuperación de contraseña. Sin dependencias de FastAPI ni SQLAlchemy."""
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Callable, Optional, Protocol
 
 from infrastructure.security.reset_token import (
-    ResetTokenError, create_reset_token, decode_reset_token,
+    ResetTokenError,
+    create_reset_token,
+    decode_reset_token,
 )
 
 GENERIC_REQUEST_MESSAGE = "Si el correo está registrado, recibirás instrucciones para restablecer tu contraseña."
@@ -27,7 +30,9 @@ class PasswordResetRepository(Protocol):
     def get_user_by_email(self, correo: str): ...
     def get_user_by_id(self, user_id: int): ...
     def invalidate_pending_tokens(self, user_id: int, now: datetime) -> None: ...
-    def add_token(self, jti: str, user_id: int, created_at: datetime, expires_at: datetime) -> None: ...
+    def add_token(
+        self, jti: str, user_id: int, created_at: datetime, expires_at: datetime
+    ) -> None: ...
     def get_token(self, jti: str): ...
     def consume_token(self, jti: str, now: datetime) -> bool: ...
     def update_password(self, user_id: int, password_hash: str) -> None: ...
@@ -47,10 +52,17 @@ def _utcnow() -> datetime:
 
 
 class PasswordResetService:
-    def __init__(self, repo: PasswordResetRepository, email_sender, limiter,
-                 hash_password: Callable[[str], str], validar_password: Callable[[str], None],
-                 build_link: Callable[[str], str], expose_link: bool = False,
-                 clock: Callable[[], datetime] = _utcnow):
+    def __init__(
+        self,
+        repo: PasswordResetRepository,
+        email_sender,
+        limiter,
+        hash_password: Callable[[str], str],
+        validar_password: Callable[[str], None],
+        build_link: Callable[[str], str],
+        expose_link: bool = False,
+        clock: Callable[[], datetime] = _utcnow,
+    ):
         self.repo, self.email_sender, self.limiter = repo, email_sender, limiter
         self.hash_password, self.validar_password = hash_password, validar_password
         self.build_link, self.expose_link, self.clock = build_link, expose_link, clock
@@ -59,7 +71,10 @@ class PasswordResetService:
     def request_reset(self, correo: str, client_ip: str = "unknown") -> RequestResult:
         correo = correo.strip().lower()
         # El límite se aplica exista o no la cuenta: no revela qué correos están registrados.
-        if not (self.limiter.allow(f"email:{correo}") and self.limiter.allow(f"ip:{client_ip}")):
+        if not (
+            self.limiter.allow(f"email:{correo}")
+            and self.limiter.allow(f"ip:{client_ip}")
+        ):
             raise RateLimitExceeded()
 
         user = self.repo.get_user_by_email(correo)
@@ -67,14 +82,20 @@ class PasswordResetService:
         if user is not None and user.is_active:
             now = self.clock()
             now_ts = int(now.replace(tzinfo=timezone.utc).timestamp())
-            self.repo.invalidate_pending_tokens(user.id, now)  # solo el último enlace sirve
+            self.repo.invalidate_pending_tokens(
+                user.id, now
+            )  # solo el último enlace sirve
             token, jti, exp_ts = create_reset_token(user.id, now_ts)
-            expires_at = datetime.fromtimestamp(exp_ts, timezone.utc).replace(tzinfo=None)
+            expires_at = datetime.fromtimestamp(exp_ts, timezone.utc).replace(
+                tzinfo=None
+            )
             self.repo.add_token(jti, user.id, now, expires_at)
             self.repo.commit()
             link = self.build_link(token)
             self.email_sender.send_reset_link(user.email, link)
-        return RequestResult(GENERIC_REQUEST_MESSAGE, link if self.expose_link else None)
+        return RequestResult(
+            GENERIC_REQUEST_MESSAGE, link if self.expose_link else None
+        )
 
     # -- Confirmación -----------------------------------------------------
     def confirm_reset(

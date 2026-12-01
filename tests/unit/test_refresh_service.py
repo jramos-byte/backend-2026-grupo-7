@@ -150,9 +150,7 @@ def test_refresh_reutilizado_revoca_familia(repositorios, sesion):
 
     assert exc.value.status_code == 401
 
-    session_repo.revoke_family.assert_called_once_with(
-        sesion.family_id
-    )
+    session_repo.revoke_family.assert_called_once_with(sesion.family_id)
 
     session_repo.rotate.assert_not_called()
 
@@ -168,9 +166,7 @@ def test_refresh_usuario_inactivo(repositorios, usuario, sesion):
 
     assert exc.value.status_code == 401
 
-    session_repo.revoke_family.assert_called_once_with(
-        sesion.family_id
-    )
+    session_repo.revoke_family.assert_called_once_with(sesion.family_id)
 
     session_repo.rotate.assert_not_called()
 
@@ -186,8 +182,6 @@ def test_refresh_usuario_inexistente(repositorios, sesion):
 
     assert exc.value.status_code == 401
 
-    session_repo.revoke_family.assert_called_once_with(
-        sesion.family_id
-    )
+    session_repo.revoke_family.assert_called_once_with(sesion.family_id)
 
     session_repo.rotate.assert_not_called()

@@ -1,4 +1,5 @@
 """Configuración común segura para ejecutar la suite local."""
+
 import os
 
 import pytest
@@ -24,4 +25,3 @@ def pytest_collection_modifyitems(items):
             item.add_marker(pytest.mark.e2e)
         elif "tests_manual" in path_parts:
             item.add_marker(pytest.mark.integration)
-

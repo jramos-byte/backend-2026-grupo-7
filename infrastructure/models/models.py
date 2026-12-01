@@ -1,6 +1,15 @@
 from datetime import datetime, timezone
 import enum
-from sqlalchemy import Boolean, Column, DateTime, Enum, Float, ForeignKey, Integer, String
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+)
 from sqlalchemy.orm import relationship
 from infrastructure.models.password_reset import PasswordResetToken  # noqa: F401
 from infrastructure.database import Base
@@ -76,14 +85,18 @@ class Usuario(Base):
     token_version = Column(Integer, default=0, nullable=False)
     failed_attempts = Column(Integer, default=0, nullable=False)
     locked_until = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
     role = relationship("Rol", back_populates="usuarios")
-    sessions = relationship("SessionUsuario", back_populates="usuario", cascade="all, delete-orphan")
+    sessions = relationship(
+        "SessionUsuario", back_populates="usuario", cascade="all, delete-orphan"
+    )
     recovery_tokens = relationship(
-    "PasswordResetToken",
-    back_populates="usuario",
-    cascade="all, delete-orphan",
-)
+        "PasswordResetToken",
+        back_populates="usuario",
+        cascade="all, delete-orphan",
+    )
 
 
 class SessionUsuario(Base):
@@ -95,5 +108,7 @@ class SessionUsuario(Base):
     expires_at = Column(DateTime(timezone=True), nullable=False)
     used_at = Column(DateTime(timezone=True), nullable=True)
     is_revoked = Column(Boolean, default=False)
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    created_at = Column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
     usuario = relationship("Usuario", back_populates="sessions")

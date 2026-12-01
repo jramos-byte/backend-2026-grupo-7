@@ -4,6 +4,7 @@ Sin efectos globales: JWT_SECRET se define con monkeypatch (se restaura al termi
 módulo de B se importa dentro del fixture, no al importar este archivo. Se omiten solas
 si esos módulos aún no existen en la rama.
 """
+
 import importlib
 import importlib.util
 import sys
@@ -23,7 +24,9 @@ def b_jwt(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", SECRET)
     if importlib.util.find_spec(B_JWT) is None:
         pytest.skip("jwt.py de B aún no está en esta rama")
-    sys.modules.pop(B_JWT, None)  # B lee JWT_SECRET al importar: se reimporta con el valor del test
+    sys.modules.pop(
+        B_JWT, None
+    )  # B lee JWT_SECRET al importar: se reimporta con el valor del test
     try:
         yield importlib.import_module(B_JWT)
     finally:

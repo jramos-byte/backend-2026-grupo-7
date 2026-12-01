@@ -6,9 +6,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-REFRESH_TOKEN_DAYS = int(
-    os.getenv("REFRESH_TOKEN_DAYS", "7")
-)
+REFRESH_TOKEN_DAYS = int(os.getenv("REFRESH_TOKEN_DAYS", "7"))
 
 if REFRESH_TOKEN_DAYS <= 0:
     raise ValueError("Duracion del refresh token invalida")
@@ -23,6 +21,4 @@ def hash_refresh_token(token: str) -> str:
 
 
 def get_refresh_expiration() -> datetime:
-    return datetime.now(timezone.utc) + timedelta(
-        days=REFRESH_TOKEN_DAYS
-    )
+    return datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_DAYS)

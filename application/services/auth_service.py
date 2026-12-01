@@ -24,6 +24,7 @@ from presentation.schemas.dtos.auth import TokenResponse
 MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
 
+
 class AuthServicio:
 
     def __init__(
@@ -109,9 +110,7 @@ class AuthServicio:
             locked_until = usuario.locked_until
 
             if locked_until.tzinfo is None:
-                locked_until = locked_until.replace(
-                    tzinfo=timezone.utc
-                )
+                locked_until = locked_until.replace(tzinfo=timezone.utc)
 
             if locked_until > ahora:
                 self.user_repo.db.rollback()
@@ -130,9 +129,7 @@ class AuthServicio:
             bloqueo = None
 
             if intentos >= MAX_FAILED_ATTEMPTS:
-                bloqueo = ahora + timedelta(
-                    minutes=LOCKOUT_MINUTES
-                )
+                bloqueo = ahora + timedelta(minutes=LOCKOUT_MINUTES)
 
             self.user_repo.increment_failed_attempts(
                 usuario,
@@ -151,9 +148,7 @@ class AuthServicio:
 
     def login(self, datos: LoginRequest) -> tuple[TokenResponse, str]:
         if self.session_repo is None:
-            raise RuntimeError(
-                "Repositorio de sesiones no configurado"
-            )
+            raise RuntimeError("Repositorio de sesiones no configurado")
 
         try:
             usuario = self.autenticar(datos)
@@ -185,14 +180,10 @@ class AuthServicio:
             self.user_repo.db.rollback()
             raise
 
-    def refresh(
-        self, refresh_token: str
-    ) -> tuple[TokenResponse, str]:
+    def refresh(self, refresh_token: str) -> tuple[TokenResponse, str]:
 
         if self.session_repo is None:
-            raise RuntimeError(
-                "Repositorio de sesiones no configurado"
-            )
+            raise RuntimeError("Repositorio de sesiones no configurado")
 
         error_token = HTTPException(
             status_code=401,
@@ -201,9 +192,7 @@ class AuthServicio:
 
         token_hash = hash_refresh_token(refresh_token)
 
-        sesion = self.session_repo.get_by_refresh_token_for_update(
-            token_hash
-        )
+        sesion = self.session_repo.get_by_refresh_token_for_update(token_hash)
 
         if sesion is None:
             raise error_token
@@ -258,15 +247,11 @@ class AuthServicio:
 
     def logout(self, refresh_token: str) -> None:
         if self.session_repo is None:
-            raise RuntimeError(
-                "Repositorio de sesiones no configurado"
-            )
+            raise RuntimeError("Repositorio de sesiones no configurado")
 
         token_hash = hash_refresh_token(refresh_token)
 
-        sesion = self.session_repo.get_by_refresh_token_for_update(
-            token_hash
-        )
+        sesion = self.session_repo.get_by_refresh_token_for_update(token_hash)
 
         if sesion is None:
             return

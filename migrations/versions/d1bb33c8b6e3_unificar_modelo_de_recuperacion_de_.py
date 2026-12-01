@@ -5,14 +5,14 @@ Revises: c0e43d948360
 Create Date: 2026-11-29 09:16:35.374623
 
 """
+
 from typing import Sequence, Union
 from alembic import op
 import sqlalchemy as sa
 
-
 # revision identifiers, used by Alembic.
-revision: str = 'd1bb33c8b6e3'
-down_revision: Union[str, Sequence[str], None] = 'c0e43d948360'
+revision: str = "d1bb33c8b6e3"
+down_revision: Union[str, Sequence[str], None] = "c0e43d948360"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

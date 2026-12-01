@@ -5,6 +5,7 @@ RESET_DELIVERY=json: igual que console, y la API devuelve el enlace en la respue
                      (solo para pruebas/demostración; nunca en producción).
 RESET_DELIVERY=smtp: envío real con SMTP_HOST/PORT/USER/PASSWORD/FROM.
 """
+
 import logging
 import os
 import smtplib
@@ -34,8 +35,12 @@ class SmtpEmailSender:
         msg["Subject"] = "Recuperación de contraseña"
         msg["From"] = os.environ["SMTP_FROM"]
         msg["To"] = to
-        msg.set_content(f"Para restablecer tu contraseña usa este enlace (vence pronto, un solo uso):\n{link}")
-        with smtplib.SMTP(os.environ["SMTP_HOST"], int(os.getenv("SMTP_PORT", "587")), timeout=10) as smtp:
+        msg.set_content(
+            f"Para restablecer tu contraseña usa este enlace (vence pronto, un solo uso):\n{link}"
+        )
+        with smtplib.SMTP(
+            os.environ["SMTP_HOST"], int(os.getenv("SMTP_PORT", "587")), timeout=10
+        ) as smtp:
             smtp.starttls()
             smtp.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"])
             smtp.send_message(msg)

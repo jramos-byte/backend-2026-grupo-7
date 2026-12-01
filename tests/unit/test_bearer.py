@@ -2,6 +2,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
+
 @pytest.fixture
 def auth(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", "clave-de-pruebas-bearer-" * 2)

@@ -41,9 +41,7 @@ def simular_usuario(rol):
             role=Rol(id=1, name=rol),
         )
 
-    app.dependency_overrides[get_current_user] = (
-        override_current_user
-    )
+    app.dependency_overrides[get_current_user] = override_current_user
 
 
 @pytest.mark.parametrize("metodo,ruta", ENDPOINTS)
@@ -56,11 +54,7 @@ def test_endpoint_sin_autenticacion(client, metodo, ruta):
 
 @pytest.mark.parametrize(
     "metodo,ruta",
-    [
-        (metodo, ruta)
-        for metodo, ruta in ENDPOINTS
-        if metodo != "GET"
-    ],
+    [(metodo, ruta) for metodo, ruta in ENDPOINTS if metodo != "GET"],
 )
 def test_estudiante_no_puede_modificar(client, metodo, ruta):
     simular_usuario("estudiante")
@@ -72,11 +66,7 @@ def test_estudiante_no_puede_modificar(client, metodo, ruta):
 
 @pytest.mark.parametrize(
     "metodo,ruta",
-    [
-        (metodo, ruta)
-        for metodo, ruta in ENDPOINTS
-        if metodo == "DELETE"
-    ],
+    [(metodo, ruta) for metodo, ruta in ENDPOINTS if metodo == "DELETE"],
 )
 def test_veterinario_no_puede_eliminar(client, metodo, ruta):
     simular_usuario("veterinario")

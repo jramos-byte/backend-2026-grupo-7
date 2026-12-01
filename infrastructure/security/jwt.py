@@ -8,18 +8,13 @@ load_dotenv()
 
 JWT_SECRET = os.getenv("JWT_SECRET")
 JWT_ALGORITHM = "HS256"
-ACCESS_TOKEN_MINUTES = int(
-    os.getenv("ACCESS_TOKEN_MINUTES", "15")
-)
+ACCESS_TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_MINUTES", "15"))
 
 if not JWT_SECRET or len(JWT_SECRET.encode()) < 32:
     raise RuntimeError("JWT_SECRET no configurado o insuficiente")
 
 
-def create_access_token(
-    user_id: int,
-    token_version: int = 0
-) -> str:
+def create_access_token(user_id: int, token_version: int = 0) -> str:
     now = datetime.now(timezone.utc)
 
     payload = {
@@ -31,11 +26,7 @@ def create_access_token(
         "version": token_version,
     }
 
-    return jwt.encode(
-        payload,
-        JWT_SECRET,
-        algorithm=JWT_ALGORITHM
-    )
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
 def verify_access_token(token: str) -> dict:
@@ -43,22 +34,13 @@ def verify_access_token(token: str) -> dict:
         token,
         JWT_SECRET,
         algorithms=[JWT_ALGORITHM],
-        options={
-            "require": [
-                "sub", "type", "iat",
-                "exp", "jti", "version"
-            ]
-        }
+        options={"require": ["sub", "type", "iat", "exp", "jti", "version"]},
     )
 
     if payload["type"] != "access":
-        raise jwt.InvalidTokenError(
-            "Proposito del token invalido"
-        )
+        raise jwt.InvalidTokenError("Proposito del token invalido")
 
     if not payload["sub"].isdigit():
-        raise jwt.InvalidTokenError(
-            "Usuario invalido"
-        )
+        raise jwt.InvalidTokenError("Usuario invalido")
 
     return payload

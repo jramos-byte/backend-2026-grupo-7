@@ -10,12 +10,23 @@ on:
 
 jobs:
   deploy-kubero:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
     runs-on: ubuntu-latest
+
     steps:
-      - name: Redeploy client2 en Kubero
-        if: ${{ github.event.workflow_run.name == 'Build server image' }}
+      - name: Redeploy API Veterinaria en Kubero
+        env:
+          KUBERO_TOKEN: ${{ secrets.KUBERO_TOKEN }}
         run: |
-          curl -s -o /dev/null -w "Client: %{http_code}\n" -X GET \
+          curl -fsS -o /dev/null -w "Deploy status: %{http_code}\n" -X GET \
             "https://kubero.inf.uct.cl/api/apps/grupo7backends3/production/api/restart" \
-            -H "Authorization: Bearer ${{ secrets.KUBERO_TOKEN }}"
+            -H "Authorization: Bearer $KUBERO_TOKEN"
+
+      - name: Verify production health endpoint
+        run: |
+          sleep 15
+          curl -fsS --retry 10 --retry-delay 5 --retry-all-errors \
+            "https://apibackends.inf.uct.cl/health"
